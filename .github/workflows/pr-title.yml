@@ -11,9 +11,4 @@ permissions:
 jobs:
   conventional-commit:
     name: Conventional Commit
-    runs-on: ubuntu-latest
-    steps:
-      # PRs are squash-merged, so the title becomes the commit message on main.
-      - uses: amannn/action-semantic-pull-request@v6
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    uses: kubesmarts/logic-agents/.github/workflows/pr-title.yml@71e652e0ceb2d8165f52fe6e5ca1d684ac288416

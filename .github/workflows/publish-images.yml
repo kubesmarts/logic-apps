@@ -388,8 +388,10 @@ jobs:
   deploy-postgresql:
     name: Deploy PostgreSQL to Quay.io
     needs: [setup, build-postgresql]
-    uses: ./.github/workflows/deploy-image.yml
-    secrets: inherit
+    uses: kubesmarts/logic-agents/.github/workflows/publish-quay-image.yml@71e652e0ceb2d8165f52fe6e5ca1d684ac288416
+    secrets:
+      QUAY_ROBOT_ACCOUNT: ${{ secrets.QUAY_ROBOT_ACCOUNT }}
+      QUAY_ROBOT_TOKEN: ${{ secrets.QUAY_ROBOT_TOKEN }}
     with:
       image_name: kubesmarts/logic-data-index
       image_tag: ${{ needs.setup.outputs.VERSION }}-postgresql
@@ -399,8 +401,10 @@ jobs:
   deploy-elasticsearch:
     name: Deploy Elasticsearch to Quay.io
     needs: [setup, build-elasticsearch]
-    uses: ./.github/workflows/deploy-image.yml
-    secrets: inherit
+    uses: kubesmarts/logic-agents/.github/workflows/publish-quay-image.yml@71e652e0ceb2d8165f52fe6e5ca1d684ac288416
+    secrets:
+      QUAY_ROBOT_ACCOUNT: ${{ secrets.QUAY_ROBOT_ACCOUNT }}
+      QUAY_ROBOT_TOKEN: ${{ secrets.QUAY_ROBOT_TOKEN }}
     with:
       image_name: kubesmarts/logic-data-index
       image_tag: ${{ needs.setup.outputs.VERSION }}-elasticsearch
@@ -410,8 +414,10 @@ jobs:
   deploy-kafka:
     name: Deploy Kafka to Quay.io
     needs: [setup, build-kafka]
-    uses: ./.github/workflows/deploy-image.yml
-    secrets: inherit
+    uses: kubesmarts/logic-agents/.github/workflows/publish-quay-image.yml@71e652e0ceb2d8165f52fe6e5ca1d684ac288416
+    secrets:
+      QUAY_ROBOT_ACCOUNT: ${{ secrets.QUAY_ROBOT_ACCOUNT }}
+      QUAY_ROBOT_TOKEN: ${{ secrets.QUAY_ROBOT_TOKEN }}
     with:
       image_name: kubesmarts/logic-data-index-ingestion
       image_tag: ${{ needs.setup.outputs.VERSION }}-kafka
@@ -421,8 +427,10 @@ jobs:
   deploy-db-migrator:
     name: Deploy DB migrator to Quay.io
     needs: [setup, build-db-migrator]
-    uses: ./.github/workflows/deploy-image.yml
-    secrets: inherit
+    uses: kubesmarts/logic-agents/.github/workflows/publish-quay-image.yml@71e652e0ceb2d8165f52fe6e5ca1d684ac288416
+    secrets:
+      QUAY_ROBOT_ACCOUNT: ${{ secrets.QUAY_ROBOT_ACCOUNT }}
+      QUAY_ROBOT_TOKEN: ${{ secrets.QUAY_ROBOT_TOKEN }}
     with:
       image_name: kubesmarts/logic-db-migrator
       image_tag: ${{ needs.setup.outputs.VERSION }}
