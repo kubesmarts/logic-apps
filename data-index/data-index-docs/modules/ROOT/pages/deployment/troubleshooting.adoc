@@ -176,7 +176,7 @@ kubectl exec -n postgresql postgresql-0 -- \
 +
 If raw tables keep growing while normalized tables stay empty, polling is not running or is failing. Check:
 +
-* Polling is enabled: `DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED` must be `true` on `data-index-service`
+* Polling is enabled: `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED` must be `true` on `data-index-service`
 * Poller errors in the service logs: `kubectl logs -l app=data-index-service`
 * Failed rows: `SELECT instance_id, failure_reason FROM workflow_events_dlq;` (and `task_events_dlq`)
 

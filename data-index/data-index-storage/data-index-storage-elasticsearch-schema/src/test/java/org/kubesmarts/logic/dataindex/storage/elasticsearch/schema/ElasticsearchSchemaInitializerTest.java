@@ -43,6 +43,7 @@ import io.quarkus.runtime.StartupEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,7 +51,9 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.io.IOException;
+import java.time.Duration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -74,6 +77,9 @@ class ElasticsearchSchemaInitializerTest {
     @Mock
     private ElasticsearchIngestClient ingestClient;
 
+    @Mock(answer = Answers.RETURNS_DEEP_STUBS)
+    private ElasticsearchSchemaConfiguration config;
+
     @InjectMocks
     private ElasticsearchSchemaInitializer initializer;
 
@@ -84,15 +90,14 @@ class ElasticsearchSchemaInitializerTest {
         when(client.transform()).thenReturn(transformClient);
         when(client.ingest()).thenReturn(ingestClient);
 
-        // Initialize configuration properties (not injected by @InjectMocks)
-        initializer.smartFilterTimeWindow = "1h";
-        initializer.rawEventsRetention = "30d";
-        initializer.transformSyncDelay = "5s";
+        when(config.transform().timeWindow()).thenReturn(Duration.ofHours(1));
+        when(config.rawEventsRetention()).thenReturn(Duration.ofDays(30));
+        when(config.transform().syncDelay()).thenReturn(Duration.ofSeconds(5));
     }
 
     @Test
     void shouldApplyIlmPoliciesIndexTemplatesAndTransformsWhenEnabled() throws IOException {
-        initializer.schemaInitEnabled = true;
+        when(config.schema().init().enabled()).thenReturn(true);
 
         ErrorResponse errorResponse = ErrorResponse.of(builder -> builder
                 .error(error -> error.reason("Not Found").type("not_found"))
@@ -121,7 +126,7 @@ class ElasticsearchSchemaInitializerTest {
 
     @Test
     void shouldSkipInitializationWhenDisabled() {
-        initializer.schemaInitEnabled = false;
+        when(config.schema().init().enabled()).thenReturn(false);
 
         initializer.onStart(mock(StartupEvent.class));
 
@@ -132,7 +137,7 @@ class ElasticsearchSchemaInitializerTest {
 
     @Test
     void shouldHandleIdempotentOperationWhenResourceAlreadyExists() throws IOException {
-        initializer.schemaInitEnabled = true;
+        when(config.schema().init().enabled()).thenReturn(true);
 
         when(ilmClient.getLifecycle(any(GetLifecycleRequest.class)))
                 .thenReturn(mock(GetLifecycleResponse.class));
@@ -150,7 +155,7 @@ class ElasticsearchSchemaInitializerTest {
 
     @Test
     void shouldThrowExceptionWhenResourceFileNotFound() throws IOException {
-        initializer.schemaInitEnabled = true;
+        when(config.schema().init().enabled()).thenReturn(true);
         initializer.ilmPolicyResources = new String[]{"/nonexistent.json"};
 
         ErrorResponse errorResponse = ErrorResponse.of(builder -> builder
@@ -169,7 +174,7 @@ class ElasticsearchSchemaInitializerTest {
 
     @Test
     void shouldThrowExceptionWhenElasticsearchApiError() throws IOException {
-        initializer.schemaInitEnabled = true;
+        when(config.schema().init().enabled()).thenReturn(true);
 
         when(ilmClient.getLifecycle(any(GetLifecycleRequest.class)))
                 .thenThrow(new IOException("Connection failed"));
@@ -181,36 +186,29 @@ class ElasticsearchSchemaInitializerTest {
     }
 
     @Test
-    void shouldRejectInvalidSyncDelay() {
-        initializer.schemaInitEnabled = true;
-        initializer.transformSyncDelay = "5 seconds";
+    void shouldRejectNegativeSyncDelay() {
+        when(config.schema().init().enabled()).thenReturn(true);
+        when(config.transform().syncDelay()).thenReturn(Duration.ofSeconds(-5));
 
         assertThatThrownBy(() -> initializer.onStart(mock(StartupEvent.class)))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Invalid transform sync delay format");
+                .hasMessageContaining("must not be negative");
     }
 
     @Test
-    void shouldSkipInitializationWhenUniversalFlagIsTrue() {
-        initializer.skipInitSchema = true;
-        initializer.schemaInitEnabled = true;
+    void shouldRejectTimeWindowLongerThanRetention() {
+        when(config.schema().init().enabled()).thenReturn(true);
+        when(config.transform().timeWindow()).thenReturn(Duration.ofDays(8));
+        when(config.rawEventsRetention()).thenReturn(Duration.ofDays(7));
 
-        initializer.onStart(mock(StartupEvent.class));
-
-        verifyNoInteractions(ilmClient);
-        verifyNoInteractions(indicesClient);
-        verifyNoInteractions(transformClient);
+        assertThatThrownBy(() -> initializer.onStart(mock(StartupEvent.class)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("cannot exceed raw events retention");
     }
 
     @Test
-    void shouldSkipInitializationWhenBothFlagsAreTrue() {
-        initializer.skipInitSchema = true;
-        initializer.schemaInitEnabled = false;
-
-        initializer.onStart(mock(StartupEvent.class));
-
-        verifyNoInteractions(ilmClient);
-        verifyNoInteractions(indicesClient);
-        verifyNoInteractions(transformClient);
+    void shouldFormatDurationsAsElasticsearchTimeUnits() {
+        assertThat(ElasticsearchSchemaInitializer.toSeconds(Duration.ofHours(1))).isEqualTo("3600s");
+        assertThat(ElasticsearchSchemaInitializer.toMillis(Duration.ofMillis(500))).isEqualTo("500ms");
     }
 }

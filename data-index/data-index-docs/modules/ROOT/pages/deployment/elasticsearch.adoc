@@ -107,9 +107,8 @@ mvn quarkus:dev
 %dev.quarkus.elasticsearch.devservices.port=9200
 
 # Schema initialization (enabled in dev, disabled in production)
-%dev.logic.apps.data-index.storage.skip-init-schema=false
 %dev.logic.apps.data-index.elasticsearch.schema.init.enabled=true
-%prod.logic.apps.data-index.storage.skip-init-schema=true
+%prod.logic.apps.data-index.elasticsearch.schema.init.enabled=false
 
 # Logging
 quarkus.log.category."org.kubesmarts.logic.dataindex".level=INFO
@@ -250,7 +249,7 @@ kubectl create namespace data-index
 kubectl create configmap data-index-config \
   --namespace data-index \
   --from-literal=QUARKUS_ELASTICSEARCH_HOSTS=elasticsearch.elasticsearch.svc.cluster.local:9200 \
-  --from-literal=LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA=true
+  --from-literal=LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED=false
 ----
 
 **Deploy service:**
@@ -290,11 +289,11 @@ spec:
             configMapKeyRef:
               name: data-index-config
               key: QUARKUS_ELASTICSEARCH_HOSTS
-        - name: LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA
+        - name: LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED
           valueFrom:
             configMapKeyRef:
               name: data-index-config
-              key: LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA
+              key: LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED
         - name: QUARKUS_HTTP_PORT
           value: "8080"
         - name: QUARKUS_LOG_LEVEL
@@ -361,7 +360,7 @@ If you deploy with schema initialization enabled, the service will create all re
 # Enable schema initialization in ConfigMap
 kubectl create configmap data-index-config \
   --namespace data-index \
-  --from-literal=LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA=false \
+  --from-literal=LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED=true \
   --dry-run=client -o yaml | kubectl apply -f -
 
 # Restart deployment to trigger initialization
@@ -385,11 +384,11 @@ kubectl port-forward -n elasticsearch svc/elasticsearch 9200:9200 &
 
 # Run service locally to initialize schema
 QUARKUS_ELASTICSEARCH_HOSTS=localhost:9200 \
-LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA=false \
+LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED=true \
 mvn quarkus:dev
 
 # Schema is created, then stop the service (Ctrl+C)
-# Deploy to Kubernetes with skip-init-schema=true
+# Deploy to Kubernetes with schema.init.enabled=false
 ----
 
 **Verify schema resources:**
@@ -536,8 +535,7 @@ curl -X POST http://localhost:8080/test-workflows/simple-set \
 # Elasticsearch connection
 quarkus.elasticsearch.hosts=elasticsearch:9200
 
-# Schema initialization flags
-logic.apps.data-index.storage.skip-init-schema=false  # Enable for first startup
+# Schema initialization (enable for first startup)
 logic.apps.data-index.elasticsearch.schema.init.enabled=true
 
 # Index names (optional, defaults provided)
@@ -571,7 +569,7 @@ QUARKUS_ELASTICSEARCH_USERNAME=elastic
 QUARKUS_ELASTICSEARCH_PASSWORD=<from-secret>
 
 # Control schema initialization
-LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA=true  # Disable in production
+LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED=false  # Disable in production
 ----
 
 === Vector Configuration
@@ -866,7 +864,7 @@ curl -X POST http://localhost:9200/_transform/workflow-instances-transform/_star
 
 === Schema Management
 
-* **Disable auto-initialization**: Set `logic.apps.data-index.storage.skip-init-schema=true`
+* **Disable auto-initialization**: Set `logic.apps.data-index.elasticsearch.schema.init.enabled=false`
 * **Manage externally**: Use GitOps (ArgoCD, Flux) or Kubernetes operators
 * **Version control**: Store schema JSON files in source control
 * **Apply via CI/CD**: Run schema updates in deployment pipeline

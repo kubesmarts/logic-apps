@@ -33,7 +33,6 @@ import jakarta.inject.Inject;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.common.header.internals.RecordHeaders;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.reactive.messaging.Channel;
 import org.eclipse.microprofile.reactive.messaging.Incoming;
 import org.eclipse.microprofile.reactive.messaging.Message;
@@ -78,7 +77,7 @@ import java.util.concurrent.CompletionStage;
  *
  * <p><b>Performance:</b>
  * - Kafka batch size: SmallRye default (max.poll.records)
- * - DB batch size: {@code logic.apps.data-index.ingestion.db-batch-size} (default: 1000)
+ * - DB batch size: {@code logic.apps.data-index.ingestion.kafka.batch-size} (default: 1000)
  * - CloudEvent reconstruction overhead: negligible compared to DB operations
  */
 @ApplicationScoped
@@ -104,8 +103,8 @@ public class KafkaLifecycleConsumer {
     @Channel("data-index-events-dlq")
     MutinyEmitter<String> deadLetterEmitter;
 
-    @ConfigProperty(name = "logic.apps.data-index.ingestion.db-batch-size", defaultValue = "1000")
-    int dbBatchSize;
+    @Inject
+    KafkaIngestionConfiguration config;
 
     @Incoming("data-index-events")
     public CompletionStage<Void> consumeLifecycleEvent(Message<ConsumerRecords<String, String>> records) {
@@ -162,11 +161,11 @@ public class KafkaLifecycleConsumer {
             log.info("Mapped Kafka batch: workflows={}, tasks={}",
                     workflowInstances.size(), taskExecutions.size());
     
-            for (List<WorkflowInstance> chunk : partition(workflowInstances, dbBatchSize)) {
+            for (List<WorkflowInstance> chunk : partition(workflowInstances, config.batchSize())) {
                 workflowEventProcessor.processBatch(chunk);
             }
     
-            for (List<TaskExecution> chunk : partition(taskExecutions, dbBatchSize)) {
+            for (List<TaskExecution> chunk : partition(taskExecutions, config.batchSize())) {
                 taskExecutionProcessor.processBatch(chunk);
             }
         } catch (Exception e) {
