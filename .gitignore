@@ -74,3 +74,7 @@ superpowers/
 .graphify/.graphify_*
 graphify-out/cache/
 graphify-out/.graphify_*
+
+# Local copies managed by logic-agents
+/.logic-agents/
+/.agents/skills/logic-*/
