@@ -597,14 +597,14 @@ transforms:
     type: filter
     inputs: [parse_json]
     condition: |
-      starts_with!(.eventType, "io.serverlessworkflow.")
+      starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.")
 
-  route_events:
+  route_by_type:
     type: route
     inputs: [filter_workflow_events]
     route:
-      workflow: |
-        starts_with!(.eventType, "io.serverlessworkflow.workflow.")
+      workflow_events: |
+        starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.workflow.")
 ----
 
 **Sink (Elasticsearch):**
@@ -614,7 +614,7 @@ transforms:
 sinks:
   elasticsearch_workflows:
     type: elasticsearch
-    inputs: [route_events.workflow]
+    inputs: [build_workflow_event]
     endpoint: "http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
     index: "workflow-events-%Y.%m.%d"
     mode: bulk

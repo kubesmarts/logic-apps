@@ -44,7 +44,7 @@ Quarkus Flow pod → stdout → /var/log/containers/*.log
    route_by_type       → workflow_events | task_events
         ↓
    MODE 1: build_{workflow,task}_row → postgres sinks → workflow_events_raw / task_events_raw
-   MODE 2: (enrich @timestamp)       → elasticsearch sinks → workflow-events-* / task-events-*
+   MODE 2: build_{workflow,task}_event → elasticsearch sinks → workflow-events-* / task-events-*
 ----
 
 == MODE 1 (PostgreSQL)
@@ -125,6 +125,18 @@ namespace label, so they all feed the same Data Index.
 See xref:deployment/elasticsearch.adoc[Elasticsearch Production]. The `elasticsearch`
 sinks write date-rolled raw indices; ES Transforms aggregate them into
 `workflow-instances` / `task-executions`.
+
+As in MODE 1, `parse_json` keeps the parsed event under `.flow_event`, isolated from
+the Kubernetes/Vector metadata. The `build_workflow_event` / `build_task_event`
+transforms then index only the Quarkus Flow event itself, plus an ingestion-time
+`@timestamp` (used by the transforms' smart filtering). The Kubernetes metadata
+(`kubernetes.*`), the source `file` path, and the raw `message`/`stream` fields are
+not indexed. Nothing downstream reads them, and the raw index templates do not map
+them: pod label keys are arbitrary and dotted, so dynamic mapping can reject the
+document (for example a pod with both an `app` label and an
+`app.kubernetes.io/...` label makes `kubernetes.pod_labels.app` both a string and an
+object). Elasticsearch then answers `document_parsing_exception` and Vector drops
+the events.
 
 Required environment: `WORKFLOW_NAMESPACES`, `NODE_NAME`, `ELASTICSEARCH_HOST`,
 `ELASTICSEARCH_PORT`, optional `DEBUG_EVENTS`.

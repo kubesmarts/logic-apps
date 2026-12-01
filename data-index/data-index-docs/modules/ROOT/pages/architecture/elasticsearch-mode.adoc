@@ -556,38 +556,52 @@ transforms:
     type: remap
     inputs: [kubernetes_logs]
     source: |
-      # Parse container log JSON
-      . = parse_json!(.message)
-
-      # Add Elasticsearch @timestamp field for Transform smart filtering
-      ."@timestamp" = now()
+      # Keep the parsed event isolated from the Kubernetes/Vector metadata
+      .flow_event = parse_json!(.message)
 
   filter_workflow_events:
     type: filter
     inputs: [parse_json]
     condition: |
-      starts_with!(.eventType, "io.serverlessworkflow.")
+      starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.")
 
-  route_events:
+  route_by_type:
     type: route
     inputs: [filter_workflow_events]
     route:
-      workflow: |
-        starts_with!(.eventType, "io.serverlessworkflow.workflow.")
-      task: |
-        starts_with!(.eventType, "io.serverlessworkflow.task.")
+      workflow_events: |
+        starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.workflow.")
+      task_events: |
+        starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.task.")
+
+  build_workflow_event:
+    type: remap
+    inputs: [route_by_type.workflow_events]
+    source: |
+      # Index only the Quarkus Flow event (no Kubernetes metadata) ...
+      . = object!(.flow_event)
+
+      # ... plus the Elasticsearch @timestamp field for Transform smart filtering
+      ."@timestamp" = now()
+
+  build_task_event:
+    type: remap
+    inputs: [route_by_type.task_events]
+    source: |
+      . = object!(.flow_event)
+      ."@timestamp" = now()
 
 sinks:
   elasticsearch_workflows:
     type: elasticsearch
-    inputs: [route_events.workflow]
+    inputs: [build_workflow_event]
     endpoint: "http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
     index: "workflow-events-%Y.%m.%d"
     mode: bulk
 
   elasticsearch_tasks:
     type: elasticsearch
-    inputs: [route_events.task]
+    inputs: [build_task_event]
     endpoint: "http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
     index: "task-events-%Y.%m.%d"
     mode: bulk
