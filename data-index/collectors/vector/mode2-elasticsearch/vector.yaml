@@ -31,12 +31,16 @@ data_dir: /tmp/vector
 # Vector's kubernetes_logs source automatically:
 # - Tails /var/log/containers/*.log
 # - Parses container runtime format (CRI/Docker)
-# - Enriches with Kubernetes metadata (pod, namespace, labels)
+# - Enriches with Kubernetes metadata (pod, namespace, labels), which is
+#   NOT indexed (see parse_json and build_*_event below)
 #
 sources:
   # Kubernetes container logs
   kubernetes_logs:
     type: kubernetes_logs
+
+    # Only tail logs from pods managed by the operator.
+    extra_label_selector: "app.kubernetes.io/managed-by=logic-operator"
 
     # Only tail logs from the workflow namespaces, a comma-separated list
     # (e.g. "team-a,team-b"). Field selectors can't match a set, so we select
@@ -58,65 +62,83 @@ sources:
 # ============================================================================
 
 transforms:
-  # Parse JSON log line
+  # Parse the JSON log line into a dedicated field.
+  #
+  # We keep the parsed event under `.flow_event` (rather than merging it into
+  # the root) so it stays isolated from Kubernetes/Vector metadata. The
+  # `build_*_event` transforms below turn `.flow_event` into the document that
+  # is indexed, so the Kubernetes metadata never reaches Elasticsearch.
   parse_json:
     type: remap
     inputs:
       - kubernetes_logs
     source: |
-      # Parse the log message as JSON
       # Silently drop non-JSON lines (regular app logs like INFO, DEBUG, etc.)
       parsed, err = parse_json(.message)
       if err != null {
         abort
       }
+      .flow_event = parsed
 
-      # Merge parsed fields into event (infallible merge)
-      . = merge!(., parsed)
-
-  # Filter only workflow events (by eventType field)
-  # Keeps events with eventType starting with "io.serverlessworkflow."
-  # Filters out regular application logs (info, debug, etc.)
+  # Keep only structured workflow events (eventType starting with
+  # "io.serverlessworkflow."). Filters out regular application logs, including
+  # JSON log lines that parse but carry no eventType (`string(...) ?? ""`).
   filter_workflow_events:
     type: filter
     inputs:
       - parse_json
     condition:
       type: vrl
-      source: starts_with(string!(.eventType), "io.serverlessworkflow.")
+      source: starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.")
 
-  # Add metadata (already have K8s metadata from source)
-  enrich_metadata:
-    type: remap
+  # Route events by type (workflow vs task).
+  route_by_type:
+    type: route
     inputs:
       - filter_workflow_events
-    source: |
-      # Copy K8s metadata to top-level fields for easier access
-      .pod_name = .kubernetes.pod_name
-      .namespace = .kubernetes.pod_namespace
+    route:
+      workflow_events:
+        type: vrl
+        source: starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.workflow.")
 
-      # Add Elasticsearch @timestamp field (ingestion time)
+      task_events:
+        type: vrl
+        source: starts_with(string(.flow_event.eventType) ?? "", "io.serverlessworkflow.task.")
+
+  # Build the document indexed in workflow-events-* : the Quarkus Flow event
+  # itself, plus the Elasticsearch @timestamp field.
+  #
+  # Everything else on the Vector event (the `kubernetes` metadata, `file`,
+  # `message`, `stream`, ...) is deliberately NOT indexed: nothing downstream
+  # reads it, and the raw index templates do not map it. Pod label keys are
+  # arbitrary and dotted, so dynamic mapping can reject the document (e.g. a pod
+  # with both `app` and `app.kubernetes.io/managed-by` makes
+  # `kubernetes.pod_labels.app` both a string and an object), Elasticsearch
+  # answers document_parsing_exception, and Vector drops the events.
+  build_workflow_event:
+    type: remap
+    inputs:
+      - route_by_type.workflow_events
+    source: |
+      event = object!(.flow_event)
+      . = event
+
+      # Elasticsearch @timestamp field (ingestion time)
       # Used by ES Transforms for smart filtering (recent vs old events)
       # This is DIFFERENT from the event's .timestamp field (occurrence time):
       #   - @timestamp = when Vector ingested this event (now)
       #   - timestamp = when the workflow event occurred (from Quarkus Flow)
       ."@timestamp" = now()
 
-  # Route events by type (workflow vs task)
-  route_by_type:
-    type: route
+  # Same reasoning as build_workflow_event above.
+  build_task_event:
+    type: remap
     inputs:
-      - enrich_metadata
-    route:
-      # Route workflow events
-      workflow_events:
-        type: vrl
-        source: starts_with(string!(.eventType), "io.serverlessworkflow.workflow.")
-
-      # Route task events
-      task_events:
-        type: vrl
-        source: starts_with(string!(.eventType), "io.serverlessworkflow.task.")
+      - route_by_type.task_events
+    source: |
+      event = object!(.flow_event)
+      . = event
+      ."@timestamp" = now()
 
   # Debug filter - only pass events if DEBUG_EVENTS=true
   # Controlled by environment variable for troubleshooting
@@ -124,8 +146,8 @@ transforms:
   debug_filter:
     type: filter
     inputs:
-      - route_by_type.workflow_events
-      - route_by_type.task_events
+      - build_workflow_event
+      - build_task_event
     condition:
       type: vrl
       source: |
@@ -141,7 +163,7 @@ sinks:
   elasticsearch_workflow:
     type: elasticsearch
     inputs:
-      - route_by_type.workflow_events
+      - build_workflow_event
 
     # Elasticsearch connection (set via environment variables in DaemonSet)
     endpoints:
@@ -177,7 +199,7 @@ sinks:
   elasticsearch_task:
     type: elasticsearch
     inputs:
-      - route_by_type.task_events
+      - build_task_event
 
     # Elasticsearch connection (set via environment variables in DaemonSet)
     endpoints:
@@ -274,9 +296,10 @@ api:
 # What this config does:
 #   ✅ Tails Kubernetes container logs
 #   ✅ Parses CRI/Docker format automatically
-#   ✅ Enriches with Kubernetes metadata
 #   ✅ Filters workflow events (by eventType field)
 #   ✅ Routes by event type (workflow vs task)
+#   ✅ Indexes only the Quarkus Flow event + @timestamp (no Kubernetes metadata,
+#      which avoids dynamic-mapping conflicts on pod label keys)
 #   ✅ Sends to Elasticsearch raw indices with date rollover
 #   ✅ Uses smart batching (ARC) for performance
 #   ✅ Exposes Prometheus metrics
