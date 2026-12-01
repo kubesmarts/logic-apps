@@ -194,6 +194,58 @@ Manual schema initialization required:
 
 See: xref:deployment/postgresql.adoc#_database_migrations[PostgreSQL Deployment - Database Migrations]
 
+=== Data Index Properties
+
+All Data Index settings live under `logic.apps.data-index.<area>.<setting>`.
+Durations use Quarkus syntax: `500ms`, `5s`, `30m`, `1h`, `30d` or ISO-8601 (`PT1H`); a bare number means seconds.
+
+[cols="2,1,3"]
+|===
+|Property |Default |Description
+
+|`logic.apps.data-index.ingestion.jdbc.enabled`
+|`true`
+|MODE 1: poll `workflow_events_raw`/`task_events_raw`. Disable in MODE 3.
+
+|`logic.apps.data-index.ingestion.jdbc.poll-interval`
+|`1s`
+|MODE 1: raw-table poll interval.
+
+|`logic.apps.data-index.ingestion.jdbc.batch-size`
+|`10000`
+|MODE 1: max raw rows per poll.
+
+|`logic.apps.data-index.ingestion.kafka.batch-size`
+|`1000`
+|MODE 3: max workflows/tasks per DB transaction.
+
+|`logic.apps.data-index.elasticsearch.schema.init.enabled`
+|`true`
+|MODE 2: create ILM policy, ingest pipeline, index templates and transforms at startup.
+
+|`logic.apps.data-index.elasticsearch.raw-events-retention`
+|`30d`
+|MODE 2: ILM retention for raw event indices. Must be >= `transform.time-window`.
+
+|`logic.apps.data-index.elasticsearch.transform.time-window`
+|`1h`
+|MODE 2: events older than this are only reprocessed for non-terminal instances.
+
+|`logic.apps.data-index.elasticsearch.transform.sync-delay`
+|`5s`
+|MODE 2: transform checkpoint delay; must cover ingest-to-searchable time.
+
+|`logic.apps.data-index.elasticsearch.metrics.enabled`
+|`true`
+|MODE 2: poll the Transform Stats API for metrics.
+
+|`logic.apps.data-index.elasticsearch.metrics.poll-interval`
+|`30s`
+|MODE 2: Transform Stats poll interval.
+|===
+
+Environment variables follow the usual Quarkus mapping, e.g. `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_BATCH_SIZE`.
+
 === Elasticsearch Configuration (MODE 2)
 
 **Connection settings:**
@@ -232,9 +284,6 @@ logic.apps.data-index.elasticsearch.schema.init.enabled=true
 
 # Disable in production (use init job)
 %prod.logic.apps.data-index.elasticsearch.schema.init.enabled=false
-
-# Universal control (all backends)
-# logic.apps.data-index.storage.skip-init-schema=false
 ----
 
 **Transform tuning:**
@@ -242,14 +291,14 @@ logic.apps.data-index.elasticsearch.schema.init.enabled=true
 [source,properties]
 ----
 # Smart filter window: older events are only reprocessed for non-terminal instances
-logic.apps.data-index.transform.smart-filter.time-window=1h
+logic.apps.data-index.elasticsearch.transform.time-window=1h
 
-# Raw event retention (ILM); must be >= the smart filter window
-logic.apps.data-index.ilm.raw-events-retention=30d
+# Raw event retention (ILM); must be >= the transform time window
+logic.apps.data-index.elasticsearch.raw-events-retention=30d
 
 # Transform checkpoint delay. Must cover the time between ingest and the
 # document becoming searchable, or the transform can skip it for good.
-data-index.transform.sync-delay=5s
+logic.apps.data-index.elasticsearch.transform.sync-delay=5s
 ----
 
 **What schema initialization creates:**

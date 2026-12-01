@@ -86,7 +86,7 @@ Quarkus Flow → stdout → /var/log/containers/*.log (JSON)
 - ❌ A separate ingestion service (polling runs inside data-index-service)
 - ❌ Normalization triggers (the only triggers left fill raw-table `id`s)
 
-**MODE 3 shares this image**, so Helm sets `data-index.ingestion.jdbc-batch.enabled=false` outside MODE 1.
+**MODE 3 shares this image**, so Helm sets `logic.apps.data-index.ingestion.jdbc.enabled=false` outside MODE 1.
 
 ---
 
@@ -144,10 +144,10 @@ Quarkus Flow → /tmp/quarkus-flow-events.log (JSON)
 **Configuration:**
 ```properties
 # Time window for smart filtering (default: 1h)
-logic.apps.data-index.transform.smart-filter.time-window=1h
+logic.apps.data-index.elasticsearch.transform.time-window=1h
 
 # Raw event retention (default: 30d)
-logic.apps.data-index.ilm.raw-events-retention=30d
+logic.apps.data-index.elasticsearch.raw-events-retention=30d
 ```
 
 **Query Logic:**
@@ -232,12 +232,12 @@ Quarkus Flow → Kafka (CloudEvents: binary or structured, topic: flow-lifecycle
 **Batch Processing Architecture:**
 - Consumes up to 1000 Kafka records per poll for high throughput (configurable)
 - Manual CloudEvent reconstruction required (batch mode bypasses SmallRye's automatic extraction)
-- DB writes in configurable batches (`logic.apps.data-index.ingestion.db-batch-size=1000`)
+- DB writes in configurable batches (`logic.apps.data-index.ingestion.kafka.batch-size=1000`)
 - Trade-off: Higher throughput vs manual CE handling (acceptable for high-volume workflow environments)
 
 **NOT used in MODE 3:**
 - ❌ Vector / log collector (events come from Kafka, not container logs)
-- ❌ Raw-table polling (`data-index.ingestion.jdbc-batch.enabled=false`)
+- ❌ Raw-table polling (`logic.apps.data-index.ingestion.jdbc.enabled=false`)
 - ❌ Raw event tables (writes directly to normalized tables)
 - ❌ SmallRye automatic CloudEvent extraction (requires per-message mode, lower throughput)
 
@@ -353,8 +353,8 @@ mvn quarkus:dev -Dquarkus.profile=elasticsearch
 **Schema initialization (MODE 2 only):**
 - Auto-applied on startup via `ElasticsearchSchemaInitializer`
 - Creates ILM policies, index templates, transforms
-- Controlled by `logic.apps.data-index.storage.skip-init-schema` property
-- Skip in production: `-Dlogic.apps.data-index.storage.skip-init-schema=true`
+- Controlled by `logic.apps.data-index.elasticsearch.schema.init.enabled` property
+- Skip in production: `-Dlogic.apps.data-index.elasticsearch.schema.init.enabled=false`
 
 **Schema components:**
 1. **ILM Policy** (`data-index-events-retention`) - 7-day retention for raw events
@@ -384,7 +384,7 @@ mvn quarkus:dev -Dquarkus.profile=elasticsearch
 - ✅ Pollers in `data-index-service-postgresql` UPSERT via `data-index-ingestion-persistence` and delete normalized rows
 - ✅ COALESCE and `last_event_time` handle out-of-order events
 - ✅ Failed rows move to `workflow_events_dlq` / `task_events_dlq`
-- ✅ Configure with `data-index.ingestion.jdbc-batch.{enabled,poll-interval,batch-size}`
+- ✅ Configure with `logic.apps.data-index.ingestion.jdbc.{enabled,poll-interval,batch-size}`
 
 **DON'T:**
 - ❌ Don't split polling back out into a separate service
@@ -473,10 +473,10 @@ task.completed event: taskExecutionId = 97469968-64b5-3cdd-b809-e58e4b6e3be7
 **Configuration:**
 ```properties
 # Enable/disable metrics (default: true)
-logic.apps.data-index.metrics.transform.enabled=true
+logic.apps.data-index.elasticsearch.metrics.enabled=true
 
 # Poll interval (default: 30s)
-logic.apps.data-index.metrics.transform.poll-interval=30s
+logic.apps.data-index.elasticsearch.metrics.poll-interval=30s
 ```
 
 **Grafana Integration:**
@@ -850,7 +850,7 @@ mvn clean package -Dquarkus.profile=elasticsearch -DskipTests
 
 **Elasticsearch schema in production:**
 - Include schema module by default
-- Control initialization via runtime flag: `-Dlogic.apps.data-index.storage.skip-init-schema=true`
+- Control initialization via runtime flag: `-Dlogic.apps.data-index.elasticsearch.schema.init.enabled=false`
 - Or use init job to pre-create schema before starting service
 
 ### KIND Deployment
@@ -1151,7 +1151,7 @@ curl http://localhost:9200/_transform/workflow-instances-transform/_stats
 
 **"Raw tables growing but normalized tables empty"**
 - Rows are deleted once normalized, so raw tables should stay near-empty
-- Check polling is on: `DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED=true` on data-index-service
+- Check polling is on: `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED=true` on data-index-service
 - Check data-index-service logs for poller errors
 - Check `workflow_events_dlq` / `task_events_dlq` for `failure_reason`
 
@@ -1175,7 +1175,7 @@ curl http://localhost:9200/_transform/workflow-instances-transform/_stats
 - Check transform filter matches events (smart filtering may exclude old data)
 
 **"Schema not created on startup"**
-- Check `logic.apps.data-index.storage.skip-init-schema` is false
+- Check `logic.apps.data-index.elasticsearch.schema.init.enabled` is true
 - Check service logs for schema initialization errors
 - Verify Elasticsearch is reachable before service starts
 - Check Elasticsearch version compatibility (must be 8.11.1)

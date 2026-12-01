@@ -51,7 +51,7 @@ import static org.awaitility.Awaitility.await;
  * <p>These tests verify that the production batch processing code path works correctly:
  * <ul>
  *   <li>Multiple events in a single Kafka poll batch</li>
- *   <li>DB write chunking when batch exceeds db-batch-size</li>
+ *   <li>DB write chunking when batch exceeds kafka.batch-size</li>
  *   <li>Mixed workflow + task events in same batch</li>
  *   <li>Partial batch failures (some valid, some invalid)</li>
  *   <li>Concurrent workflows in same batch</li>
@@ -157,11 +157,11 @@ public class BatchProcessingIT extends BaseWorkflowLifecycleIT {
     void shouldChunkLargeBatchForDBWrites() throws Exception {
         log.info("=== Test: Large Batch DB Chunking ===");
 
-        // Publish 2500 events (> db-batch-size=1000, should trigger chunking)
+        // Publish 2500 events (> kafka.batch-size=1000, should trigger chunking)
         int eventCount = 2500;
         ZonedDateTime baseTime = ZonedDateTime.now(ZoneOffset.UTC);
 
-        log.info("Publishing {} workflow events (exceeds db-batch-size=1000)...", eventCount);
+        log.info("Publishing {} workflow events (exceeds kafka.batch-size=1000)...", eventCount);
         for (int i = 0; i < eventCount; i++) {
             String instanceId = "chunk-wf-" + i;
 

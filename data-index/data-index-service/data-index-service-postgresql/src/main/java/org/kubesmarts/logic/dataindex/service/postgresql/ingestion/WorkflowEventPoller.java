@@ -21,7 +21,6 @@ import io.quarkus.scheduler.Scheduled;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.kubesmarts.logic.dataindex.ingestion.persistence.WorkflowEventProcessor;
 import org.kubesmarts.logic.dataindex.ingestion.persistence.WorkflowInstance;
 import org.kubesmarts.logic.dataindex.ingestion.persistence.jdbc.LoadSQL;
@@ -52,22 +51,18 @@ public class WorkflowEventPoller {
     final DataSource dataSource;
     final WorkflowEventProcessor workflowEventProcessor;
     final MeterRegistry meterRegistry;
+    final JdbcIngestionConfiguration config;
 
     private Counter processedCounter;
     private Counter dlqCounter;
     private Counter dlqWriteFailedCounter;
 
-    @ConfigProperty(name = "data-index.ingestion.jdbc-batch.enabled", defaultValue = "true")
-    boolean enabled;
-
-    @ConfigProperty(name = "data-index.ingestion.jdbc-batch.batch-size", defaultValue = "10000")
-    int batchSize;
-
     @Inject
-    public WorkflowEventPoller(DataSource dataSource, WorkflowEventProcessor workflowEventProcessor, MeterRegistry meterRegistry) {
+    public WorkflowEventPoller(DataSource dataSource, WorkflowEventProcessor workflowEventProcessor, MeterRegistry meterRegistry, JdbcIngestionConfiguration config) {
         this.dataSource = dataSource;
         this.workflowEventProcessor = workflowEventProcessor;
         this.meterRegistry = meterRegistry;
+        this.config = config;
     }
 
     @PostConstruct
@@ -81,9 +76,9 @@ public class WorkflowEventPoller {
         dlqWriteFailedCounter = meterRegistry.counter("data_index.jdbc_batch.dlq.write.failed", "type", "workflow");
     }
 
-    @Scheduled(every = "{data-index.ingestion.jdbc-batch.poll-interval}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    @Scheduled(every = "{logic.apps.data-index.ingestion.jdbc.poll-interval}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void poll() {
-        if (!enabled) {
+        if (!config.enabled()) {
             return;
         }
         try (Connection conn = dataSource.getConnection()) {
@@ -157,7 +152,7 @@ public class WorkflowEventPoller {
     private List<WorkflowEventRow> selectBatch(Connection conn) throws SQLException {
         List<WorkflowEventRow> rows = new ArrayList<>();
         try (PreparedStatement stmt = conn.prepareStatement(selectBatchSql)) {
-            stmt.setInt(1, batchSize);
+            stmt.setInt(1, config.batchSize());
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     rows.add(new WorkflowEventRow(

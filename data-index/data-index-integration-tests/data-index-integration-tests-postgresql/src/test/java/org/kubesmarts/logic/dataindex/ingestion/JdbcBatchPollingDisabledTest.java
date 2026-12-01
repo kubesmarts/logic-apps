@@ -44,7 +44,7 @@ class JdbcBatchPollingDisabledTest {
     public static class PollingDisabled implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
-            return Map.of("data-index.ingestion.jdbc-batch.enabled", "false");
+            return Map.of("logic.apps.data-index.ingestion.jdbc.enabled", "false");
         }
     }
 
