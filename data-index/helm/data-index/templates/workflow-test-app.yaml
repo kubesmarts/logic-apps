@@ -46,6 +46,7 @@ spec:
     metadata:
       labels:
         app: workflow-test-app
+        app.kubernetes.io/managed-by: logic-operator
         mode: {{ .Values.mode }}
     spec:
       containers:

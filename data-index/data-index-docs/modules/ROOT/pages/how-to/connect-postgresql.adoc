@@ -36,14 +36,14 @@ The image polls the raw event tables by default.
 +
 [source,bash]
 ----
--e DATA_INDEX_INGESTION_JDBC_BATCH_POLL_INTERVAL=1s \
--e DATA_INDEX_INGESTION_JDBC_BATCH_BATCH_SIZE=10000
+-e LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_POLL_INTERVAL=1s \
+-e LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_BATCH_SIZE=10000
 ----
 * *Kafka*: turn polling off, because the Kafka ingestion service writes the normalized tables directly:
 +
 [source,bash]
 ----
--e DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED=false
+-e LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED=false
 ----
 
 == Size the connection pool

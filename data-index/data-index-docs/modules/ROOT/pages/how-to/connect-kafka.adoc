@@ -52,7 +52,7 @@ Start the `-postgresql` image as in xref:how-to/connect-postgresql.adoc[Connect 
 
 [source,bash]
 ----
--e DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED=false
+-e LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED=false
 ----
 
 == Check it works

@@ -34,7 +34,6 @@ import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,8 +44,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @ApplicationScoped
 @Startup
@@ -57,22 +54,8 @@ public class ElasticsearchSchemaInitializer {
     @Inject
     ElasticsearchClient client;
 
-    @ConfigProperty(name = "logic.apps.data-index.storage.skip-init-schema", defaultValue = "false")
-    boolean skipInitSchema;
-
-    @ConfigProperty(name = "logic.apps.data-index.elasticsearch.schema.init.enabled", defaultValue = "true")
-    boolean schemaInitEnabled;
-
-    @ConfigProperty(name = "logic.apps.data-index.transform.smart-filter.time-window", defaultValue = "1h")
-    String smartFilterTimeWindow;
-
-    @ConfigProperty(name = "logic.apps.data-index.ilm.raw-events-retention", defaultValue = "30d")
-    String rawEventsRetention;
-
-    // Must cover the time between ingest and the document becoming searchable (refresh),
-    // otherwise a continuous transform checkpoint can move past it and never pick it up.
-    @ConfigProperty(name = "data-index.transform.sync-delay", defaultValue = "5s")
-    String transformSyncDelay;
+    @Inject
+    ElasticsearchSchemaConfiguration config;
 
     String[] ilmPolicyResources = new String[]{
             "/elasticsearch/ilm/data-index-events-retention.json"
@@ -97,13 +80,8 @@ public class ElasticsearchSchemaInitializer {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     void onStart(@Observes StartupEvent event) {
-        if (skipInitSchema) {
-            LOGGER.info("Elasticsearch schema initialization disabled (universal flag: logic.apps.data-index.storage.skip-init-schema=true)");
-            return;
-        }
-
-        if (!schemaInitEnabled) {
-            LOGGER.info("Elasticsearch schema initialization disabled (backend-specific flag: logic.apps.data-index.elasticsearch.schema.init.enabled=false)");
+        if (!config.schema().init().enabled()) {
+            LOGGER.info("Elasticsearch schema initialization disabled (logic.apps.data-index.elasticsearch.schema.init.enabled=false)");
             return;
         }
 
@@ -124,60 +102,33 @@ public class ElasticsearchSchemaInitializer {
     }
 
     private void validateConfiguration() {
-        // Check for null (should not happen in production due to defaultValue, but can happen in tests)
-        if (smartFilterTimeWindow == null || rawEventsRetention == null || transformSyncDelay == null) {
-            throw new IllegalArgumentException(
-                "Configuration properties cannot be null. " +
-                "smartFilterTimeWindow: " + smartFilterTimeWindow + ", " +
-                "rawEventsRetention: " + rawEventsRetention + ", " +
-                "transformSyncDelay: " + transformSyncDelay
-            );
-        }
+        Duration timeWindow = config.transform().timeWindow();
+        Duration retention = config.rawEventsRetention();
+        Duration syncDelay = config.transform().syncDelay();
 
-        // Validate time window format
-        if (!smartFilterTimeWindow.matches("\\d+[mhd]|PT.*|P\\d+D")) {
+        if (timeWindow.isNegative() || timeWindow.isZero() || retention.isNegative() || retention.isZero() || syncDelay.isNegative()) {
             throw new IllegalArgumentException(
-                "Invalid time window format: " + smartFilterTimeWindow +
-                ". Expected: '1h', '30m', '2h', or ISO-8601 (PT1H)"
-            );
-        }
-
-        // Validate ILM retention format
-        if (!rawEventsRetention.matches("\\d+d|P\\d+D")) {
-            throw new IllegalArgumentException(
-                "Invalid ILM retention format: " + rawEventsRetention +
-                ". Expected: '7d', '30d', '90d', or ISO-8601 (P30D)"
-            );
-        }
-
-        // Validate transform sync delay format (Elasticsearch time units)
-        if (!transformSyncDelay.matches("\\d+(ms|s|m)")) {
-            throw new IllegalArgumentException(
-                "Invalid transform sync delay format: " + transformSyncDelay +
-                ". Expected: '500ms', '5s', '1m'"
+                "Elasticsearch durations must not be negative (time-window and raw-events-retention must be positive): " +
+                "time-window=" + timeWindow + ", raw-events-retention=" + retention + ", sync-delay=" + syncDelay
             );
         }
 
         // Valid for Elasticsearch, but documents not yet searchable when the checkpoint closes are skipped:
         // https://www.elastic.co/guide/en/elasticsearch/reference/8.11/transform-limitations.html#transform-availability-limitations
-        if (transformSyncDelay.matches("0+(ms|s|m)")) {
-            LOGGER.warn("Transform sync delay is {}: raw events not yet searchable when a checkpoint runs may be skipped", transformSyncDelay);
+        if (syncDelay.isZero()) {
+            LOGGER.warn("Transform sync delay is 0: raw events not yet searchable when a checkpoint runs may be skipped");
         }
 
-        // Validate: time window ≤ ILM retention
-        long windowMillis = parseToMillis(smartFilterTimeWindow);
-        long retentionMillis = parseToMillis(rawEventsRetention);
-
-        if (windowMillis > retentionMillis) {
+        if (timeWindow.compareTo(retention) > 0) {
             throw new IllegalArgumentException(
-                "Smart filter time window (" + smartFilterTimeWindow +
-                ") cannot exceed ILM retention (" + rawEventsRetention +
+                "Transform time window (" + timeWindow +
+                ") cannot exceed raw events retention (" + retention +
                 "). Events older than retention period are deleted by ILM."
             );
         }
 
-        LOGGER.info("Configuration validated: time-window={}, ilm-retention={}, sync-delay={}",
-            smartFilterTimeWindow, rawEventsRetention, transformSyncDelay);
+        LOGGER.info("Configuration validated: time-window={}, raw-events-retention={}, sync-delay={}",
+            timeWindow, retention, syncDelay);
     }
 
     private void applyIlmPolicies() throws IOException {
@@ -215,7 +166,7 @@ public class ElasticsearchSchemaInitializer {
         String json = loadResourceAsString(resourcePath);
 
         // Replace retention placeholder
-        json = json.replace("{RETENTION_PERIOD}", rawEventsRetention);
+        json = json.replace("{RETENTION_PERIOD}", toSeconds(config.rawEventsRetention()));
 
         JsonNode rootNode = objectMapper.readTree(json);
         JsonNode policyNode = rootNode.get("policy");
@@ -278,8 +229,8 @@ public class ElasticsearchSchemaInitializer {
         LOGGER.info("Applying transform '{}'...", name);
         String json = loadResourceAsString(resourcePath);
 
-        json = json.replace("{TIME_WINDOW}", smartFilterTimeWindow);
-        json = json.replace("{SYNC_DELAY}", transformSyncDelay);
+        json = json.replace("{TIME_WINDOW}", toSeconds(config.transform().timeWindow()));
+        json = json.replace("{SYNC_DELAY}", toMillis(config.transform().syncDelay()));
 
         try (InputStream is = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8))) {
             PutTransformRequest request = PutTransformRequest.of(builder -> builder
@@ -379,43 +330,12 @@ public class ElasticsearchSchemaInitializer {
         return fileName.substring(0, fileName.lastIndexOf('.'));
     }
 
-    /**
-     * Parse duration string to milliseconds.
-     * Supports simple format (1h, 30m, 7d) and ISO-8601 (PT1H, P7D).
-     */
-    long parseToMillis(String duration) {
-        if (duration == null || duration.isEmpty()) {
-            throw new IllegalArgumentException("Duration cannot be null or empty");
-        }
+    // ES time units; date math in the transform query has no "ms" unit.
+    static String toSeconds(Duration duration) {
+        return duration.toSeconds() + "s";
+    }
 
-        // Try ISO-8601 format first (PT1H, P7D, etc.)
-        if (duration.startsWith("P")) {
-            try {
-                return Duration.parse(duration).toMillis();
-            } catch (Exception e) {
-                throw new IllegalArgumentException("Invalid ISO-8601 duration: " + duration, e);
-            }
-        }
-
-        // Parse simple format: 30m, 1h, 7d
-        Pattern pattern = Pattern.compile("(\\d+)([mhd])");
-        Matcher matcher = pattern.matcher(duration);
-
-        if (!matcher.matches()) {
-            throw new IllegalArgumentException(
-                "Invalid duration format: " + duration +
-                ". Expected: '1h', '30m', '7d', or ISO-8601 (PT1H, P7D)"
-            );
-        }
-
-        long value = Long.parseLong(matcher.group(1));
-        String unit = matcher.group(2);
-
-        return switch (unit) {
-            case "m" -> Duration.ofMinutes(value).toMillis();
-            case "h" -> Duration.ofHours(value).toMillis();
-            case "d" -> Duration.ofDays(value).toMillis();
-            default -> throw new IllegalArgumentException("Unsupported unit: " + unit);
-        };
+    static String toMillis(Duration duration) {
+        return duration.toMillis() + "ms";
     }
 }

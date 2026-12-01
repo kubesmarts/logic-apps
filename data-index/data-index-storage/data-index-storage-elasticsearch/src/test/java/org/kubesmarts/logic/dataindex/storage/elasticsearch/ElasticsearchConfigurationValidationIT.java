@@ -33,8 +33,8 @@ class ElasticsearchConfigurationValidationIT {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
-                "logic.apps.data-index.transform.smart-filter.time-window", "invalid",
-                "logic.apps.data-index.ilm.raw-events-retention", "30d"
+                "logic.apps.data-index.elasticsearch.transform.time-window", "invalid",
+                "logic.apps.data-index.elasticsearch.raw-events-retention", "30d"
             );
         }
     }
@@ -46,8 +46,8 @@ class ElasticsearchConfigurationValidationIT {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
-                "logic.apps.data-index.transform.smart-filter.time-window", "8d",
-                "logic.apps.data-index.ilm.raw-events-retention", "7d"
+                "logic.apps.data-index.elasticsearch.transform.time-window", "8d",
+                "logic.apps.data-index.elasticsearch.raw-events-retention", "7d"
             );
         }
     }
@@ -59,8 +59,8 @@ class ElasticsearchConfigurationValidationIT {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
-                "logic.apps.data-index.transform.smart-filter.time-window", "1h",
-                "logic.apps.data-index.ilm.raw-events-retention", "30" // Missing 'd'
+                "logic.apps.data-index.elasticsearch.transform.time-window", "1h",
+                "logic.apps.data-index.elasticsearch.raw-events-retention", "30" // No unit: 30 seconds, shorter than the window
             );
         }
     }
@@ -72,15 +72,15 @@ class ElasticsearchConfigurationValidationIT {
     /*
      * testInvalidTimeWindowFormat:
      *   Config: time-window=invalid
-     *   Expected: IllegalArgumentException("Invalid time window format: invalid...")
+     *   Expected: startup fails converting "invalid" to Duration
      *
      * testTimeWindowExceedsRetention:
      *   Config: time-window=8d, retention=7d
-     *   Expected: IllegalArgumentException("Smart filter time window (8d) cannot exceed...")
+     *   Expected: IllegalArgumentException("Transform time window (PT192H) cannot exceed...")
      *
      * testInvalidRetentionFormat:
-     *   Config: retention=30 (missing 'd')
-     *   Expected: IllegalArgumentException("Invalid ILM retention format: 30...")
+     *   Config: retention=30 (no unit, read as 30 seconds)
+     *   Expected: IllegalArgumentException("Transform time window (PT1H) cannot exceed...")
      */
 }
 
@@ -94,6 +94,5 @@ class ElasticsearchConfigurationValidationIT {
  * 3. Verify startup fails with clear error message
  *
  * Automated validation tested via:
- * - Unit tests for parseToMillis() method
- * - Unit tests for validateConfiguration() method (if extracted)
+ * - ElasticsearchSchemaInitializerTest
  */

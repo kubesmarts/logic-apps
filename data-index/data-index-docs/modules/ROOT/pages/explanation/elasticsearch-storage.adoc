@@ -114,7 +114,7 @@ A document that becomes searchable after its window has closed is skipped for go
 * `sync.time.field` is `event.ingested`, set by the `data-index-ingest-timestamp` ingest pipeline (the raw templates' `default_pipeline`) when the document reaches Elasticsearch.
   This keeps writer batching and network latency out of the window, as the Elasticsearch docs recommend.
 * `sync.time.delay` covers the remaining gap until the document is searchable (refresh).
-  Configured with `data-index.transform.sync-delay` (default `5s`).
+  Configured with `logic.apps.data-index.elasticsearch.transform.sync-delay` (default `5s`).
 * The smart filter still uses `@timestamp` (set by the writer), since it only needs coarse, hour-level precision.
 
 See https://www.elastic.co/guide/en/elasticsearch/reference/8.11/transform-limitations.html[Transform limitations - Continuous transforms may give incorrect results if documents are not yet available to search].
@@ -463,7 +463,7 @@ Input and output data use Elasticsearch's **flattened** field type:
 == Schema Initialization
 
 On startup, `ElasticsearchSchemaInitializer` creates the ILM policy, index templates and transforms if they don't exist, applies the ingest pipeline, and starts any stopped transform.
-Set `logic.apps.data-index.storage.skip-init-schema=true` when another tool owns these resources; see xref:how-to/connect-elasticsearch.adoc#_manage_the_schema_yourself[Manage the schema yourself].
+Set `logic.apps.data-index.elasticsearch.schema.init.enabled=false` when another tool owns these resources; see xref:how-to/connect-elasticsearch.adoc#_manage_the_schema_yourself[Manage the schema yourself].
 
 The resource files are in `data-index-storage-elasticsearch-schema/src/main/resources/elasticsearch/`.
 

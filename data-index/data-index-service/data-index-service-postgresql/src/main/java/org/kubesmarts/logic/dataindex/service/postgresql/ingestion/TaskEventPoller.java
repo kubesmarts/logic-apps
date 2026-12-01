@@ -21,7 +21,6 @@ import io.quarkus.scheduler.Scheduled;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.kubesmarts.logic.dataindex.ingestion.persistence.TaskExecutionProcessor;
 import org.kubesmarts.logic.dataindex.ingestion.persistence.TaskExecution;
 import org.kubesmarts.logic.dataindex.ingestion.persistence.jdbc.LoadSQL;
@@ -58,22 +57,18 @@ public class TaskEventPoller {
     final DataSource dataSource;
     final TaskExecutionProcessor taskExecutionProcessor;
     final MeterRegistry meterRegistry;
+    final JdbcIngestionConfiguration config;
 
     private Counter processedCounter;
     private Counter dlqCounter;
     private Counter dlqWriteFailedCounter;
 
-    @ConfigProperty(name = "data-index.ingestion.jdbc-batch.enabled", defaultValue = "true")
-    boolean enabled;
-
-    @ConfigProperty(name = "data-index.ingestion.jdbc-batch.batch-size", defaultValue = "10000")
-    int batchSize;
-
     @Inject
-    public TaskEventPoller(DataSource dataSource, TaskExecutionProcessor taskExecutionProcessor, MeterRegistry meterRegistry) {
+    public TaskEventPoller(DataSource dataSource, TaskExecutionProcessor taskExecutionProcessor, MeterRegistry meterRegistry, JdbcIngestionConfiguration config) {
         this.dataSource = dataSource;
         this.taskExecutionProcessor = taskExecutionProcessor;
         this.meterRegistry = meterRegistry;
+        this.config = config;
     }
 
     @PostConstruct
@@ -87,9 +82,9 @@ public class TaskEventPoller {
         dlqWriteFailedCounter = meterRegistry.counter("data_index.jdbc_batch.dlq.write.failed", "type", "task");
     }
 
-    @Scheduled(every = "{data-index.ingestion.jdbc-batch.poll-interval}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+    @Scheduled(every = "{logic.apps.data-index.ingestion.jdbc.poll-interval}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void poll() {
-        if (!enabled) {
+        if (!config.enabled()) {
             return;
         }
         try (Connection conn = dataSource.getConnection()) {
@@ -164,7 +159,7 @@ public class TaskEventPoller {
     private List<TaskEventRow> selectBatch(Connection conn) throws SQLException {
         List<TaskEventRow> rows = new ArrayList<>();
         try (PreparedStatement stmt = conn.prepareStatement(selectBatchSql)) {
-            stmt.setInt(1, batchSize);
+            stmt.setInt(1, config.batchSize());
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     rows.add(new TaskEventRow(

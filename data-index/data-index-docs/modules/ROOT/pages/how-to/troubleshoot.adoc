@@ -47,7 +47,7 @@ SELECT count(*) FROM workflow_events_raw;
 SELECT count(*) FROM task_events_raw;
 ----
 +
-A growing count means polling is off or failing. Check that `DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED` is not `false`, and look for poller errors in the service log.
+A growing count means polling is off or failing. Check that `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED` is not `false`, and look for poller errors in the service log.
 . *Did rows fail?*
 +
 [source,sql]
@@ -78,7 +78,7 @@ The `data_index_transform_state` and `data_index_transform_lag` metrics track th
 
 . *Is the consumer ready?* `/q/health/ready` on the ingestion service includes the Kafka channel.
 . *Are events dead-lettered?* Read the `data-index-events-dlq` topic. Malformed CloudEvents (missing `type`, `time` or `data`) end up there.
-. *Is the query service polling?* It should not be: set `DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED=false` on the `-postgresql` image.
+. *Is the query service polling?* It should not be: set `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED=false` on the `-postgresql` image.
 
 == Timestamps are null
 
@@ -90,7 +90,7 @@ See xref:how-to/configure-quarkus-flow-app.adoc[Configure a Quarkus Flow app].
 Expect a few seconds end to end: normalization runs every second, plus whatever batching the writer does (about one second for Vector).
 If it is much slower:
 
-* PostgreSQL: the raw tables are growing. Raise `DATA_INDEX_INGESTION_JDBC_BATCH_BATCH_SIZE` or the connection pool, or check database load.
+* PostgreSQL: the raw tables are growing. Raise `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_BATCH_SIZE` or the connection pool, or check database load.
 * Elasticsearch: `data_index_transform_lag` is high. Check cluster health.
 
 == A query fails with `FieldUndefined`

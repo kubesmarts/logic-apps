@@ -30,22 +30,22 @@ Tune the transforms with:
 |===
 |Variable |Default |Effect
 
-|`LOGIC_APPS_DATA_INDEX_TRANSFORM_SMART_FILTER_TIME_WINDOW`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_TRANSFORM_TIME_WINDOW`
 |`1h`
 |Events older than this are only reprocessed for instances that are not finished.
 
-|`LOGIC_APPS_DATA_INDEX_ILM_RAW_EVENTS_RETENTION`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_RAW_EVENTS_RETENTION`
 |`30d`
 |How long raw events are kept. Must be longer than the time window.
 
-|`DATA_INDEX_TRANSFORM_SYNC_DELAY`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_TRANSFORM_SYNC_DELAY`
 |`5s`
 |How far the transform checkpoint trails ingestion. Must cover the index refresh interval.
 |===
 
 == Manage the schema yourself
 
-If another tool owns the Elasticsearch resources, turn startup initialization off with `LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA=true` and apply them before the first raw event is written.
+If another tool owns the Elasticsearch resources, turn startup initialization off with `LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED=false` and apply them before the first raw event is written.
 The resource files are in the `data-index-storage-elasticsearch-schema` module:
 
 [source,bash]

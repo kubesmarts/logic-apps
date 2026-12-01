@@ -2,7 +2,7 @@
 :page-aliases:
 
 Every property can be set as an environment variable: upper-case it and replace `.` and `-` with `_`.
-For example, `data-index.ingestion.jdbc-batch.enabled` becomes `DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED`.
+For example, `logic.apps.data-index.ingestion.jdbc.enabled` becomes `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED`.
 
 Any other https://quarkus.io/guides/all-config[Quarkus property^] can be set the same way.
 
@@ -41,15 +41,15 @@ Any other https://quarkus.io/guides/all-config[Quarkus property^] can be set the
 |===
 |Variable |Default |Description
 
-|`DATA_INDEX_INGESTION_JDBC_BATCH_ENABLED`
+|`LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_ENABLED`
 |`true`
 |Poll `workflow_events_raw` and `task_events_raw`. Set to `false` when using Kafka ingestion.
 
-|`DATA_INDEX_INGESTION_JDBC_BATCH_POLL_INTERVAL`
+|`LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_POLL_INTERVAL`
 |`1s`
 |Time between polls, per raw table.
 
-|`DATA_INDEX_INGESTION_JDBC_BATCH_BATCH_SIZE`
+|`LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_BATCH_SIZE`
 |`10000`
 |Maximum rows read per poll, per raw table.
 |===
@@ -89,23 +89,19 @@ Any other https://quarkus.io/guides/all-config[Quarkus property^] can be set the
 |===
 |Variable |Default |Description
 
-|`LOGIC_APPS_DATA_INDEX_STORAGE_SKIP_INIT_SCHEMA`
-|`false`
-|Skip creating the ILM policy, ingest pipeline, index templates and transforms on startup.
-
 |`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_SCHEMA_INIT_ENABLED`
 |`true`
-|Same effect as above when `false`. `SKIP_INIT_SCHEMA=true` wins.
+|Create the ILM policy, ingest pipeline, index templates and transforms on startup.
 
-|`LOGIC_APPS_DATA_INDEX_TRANSFORM_SMART_FILTER_TIME_WINDOW`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_TRANSFORM_TIME_WINDOW`
 |`1h`
 |Events older than this are reprocessed only for unfinished instances.
 
-|`LOGIC_APPS_DATA_INDEX_ILM_RAW_EVENTS_RETENTION`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_RAW_EVENTS_RETENTION`
 |`30d`
 |Raw event retention. Must be longer than the time window.
 
-|`DATA_INDEX_TRANSFORM_SYNC_DELAY`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_TRANSFORM_SYNC_DELAY`
 |`5s`
 |Transform checkpoint delay. Must cover the time from ingest to searchable.
 
@@ -124,11 +120,11 @@ Any other https://quarkus.io/guides/all-config[Quarkus property^] can be set the
 |===
 |Variable |Default |Description
 
-|`LOGIC_APPS_DATA_INDEX_METRICS_TRANSFORM_ENABLED`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_METRICS_ENABLED`
 |`true`
 |Poll the transform stats API and publish `data_index_transform_*` gauges.
 
-|`LOGIC_APPS_DATA_INDEX_METRICS_TRANSFORM_POLL_INTERVAL`
+|`LOGIC_APPS_DATA_INDEX_ELASTICSEARCH_METRICS_POLL_INTERVAL`
 |`30s`
 |How often to poll transform stats.
 |===
@@ -165,9 +161,9 @@ The `logic-data-index-ingestion` image reads from Kafka and writes to PostgreSQL
 |`data-index-events-dlq`
 |Dead-letter topic for records that fail processing.
 
-|`LOGIC_APPS_DATA_INDEX_INGESTION_DB_BATCH_SIZE`
+|`LOGIC_APPS_DATA_INDEX_INGESTION_KAFKA_BATCH_SIZE`
 |`1000`
-|Rows per JDBC batch.
+|Maximum workflows/tasks per DB transaction.
 
 |`KAFKA_*`
 |

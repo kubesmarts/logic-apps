@@ -55,7 +55,7 @@ Each Data Index instance runs one poller per raw table:
 If a batch fails, its rows are retried one at a time.
 A row that still fails moves to `workflow_events_dlq` or `task_events_dlq` with a `failure_reason`, so it can't block the rows behind it.
 
-Polling is on by default and controlled by `data-index.ingestion.jdbc-batch.*`, see xref:reference/configuration.adoc#_raw_event_polling[Configuration].
+Polling is on by default and controlled by `logic.apps.data-index.ingestion.jdbc.*`, see xref:reference/configuration.adoc#_raw_event_polling[Configuration].
 
 *Benefits:*
 

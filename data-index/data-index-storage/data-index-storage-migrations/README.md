@@ -100,4 +100,4 @@ The Data Index operator will use Flyway to manage migrations automatically when 
 ## Notes
 
 - **Idempotent DDL**: all `CREATE` statements use `IF NOT EXISTS`
-- **Polling config**: `data-index.ingestion.jdbc-batch.*` in `data-index-service-postgresql`
+- **Polling config**: `logic.apps.data-index.ingestion.jdbc.*` in `data-index-service-postgresql`

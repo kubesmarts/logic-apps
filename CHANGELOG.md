@@ -15,6 +15,15 @@ See [docs/RELEASE.md](docs/RELEASE.md).
 ### Changed
 
 - **BREAKING** Vector env `WORKFLOW_NAMESPACE` → `WORKFLOW_NAMESPACES` (comma-separated), Helm value `vector.workflowNamespace` → `vector.workflowNamespaces` (list) ([#86](https://github.com/kubesmarts/logic-apps/issues/86)).
+- **BREAKING** Data Index config keys moved under `logic.apps.data-index.<area>.<setting>`, no fallback; see the configuration reference ([#183](https://github.com/kubesmarts/logic-apps/issues/183)):
+  - `data-index.ingestion.jdbc-batch.*` → `logic.apps.data-index.ingestion.jdbc.*` (Helm env `DATA_INDEX_INGESTION_JDBC_BATCH_*` → `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_*`)
+  - `logic.apps.data-index.ingestion.db-batch-size` → `logic.apps.data-index.ingestion.kafka.batch-size`
+  - `logic.apps.data-index.storage.skip-init-schema` removed; use `logic.apps.data-index.elasticsearch.schema.init.enabled=false`
+  - `logic.apps.data-index.transform.smart-filter.time-window` → `logic.apps.data-index.elasticsearch.transform.time-window`
+  - `data-index.transform.sync-delay` → `logic.apps.data-index.elasticsearch.transform.sync-delay`
+  - `logic.apps.data-index.ilm.raw-events-retention` → `logic.apps.data-index.elasticsearch.raw-events-retention`
+  - `logic.apps.data-index.metrics.transform.*` → `logic.apps.data-index.elasticsearch.metrics.*`
+- Elasticsearch time-window, raw-events-retention and sync-delay are parsed as Quarkus durations; a value without a unit now means seconds ([#183](https://github.com/kubesmarts/logic-apps/issues/183)).
 
 ### Deprecated
 

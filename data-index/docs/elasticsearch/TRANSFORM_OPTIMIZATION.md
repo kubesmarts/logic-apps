@@ -62,7 +62,7 @@ Skip IF:
 
 ```properties
 # application-elasticsearch.properties
-logic.apps.data-index.transform.smart-filter.time-window=1h
+logic.apps.data-index.elasticsearch.transform.time-window=1h
 ```
 
 **Tuning Guidelines:**
@@ -83,7 +83,7 @@ logic.apps.data-index.transform.smart-filter.time-window=1h
 
 ```properties
 # application-elasticsearch.properties
-data-index.transform.sync-delay=5s
+logic.apps.data-index.elasticsearch.transform.sync-delay=5s
 ```
 
 Each checkpoint only checks `event.ingested` up to `now - sync-delay`. Documents that are not yet
@@ -94,7 +94,7 @@ interval (1s by default). Larger values add latency before data shows up in Grap
 
 ```properties
 # application-elasticsearch.properties
-logic.apps.data-index.ilm.raw-events-retention=30d
+logic.apps.data-index.elasticsearch.raw-events-retention=30d
 ```
 
 **Tuning Guidelines:**
@@ -141,8 +141,8 @@ mvn test -Dtest=ElasticsearchTransformConfigurationIT
 ```bash
 # Start with custom config
 mvn quarkus:dev \
-  -Dlogic.apps.data-index.transform.smart-filter.time-window=30m \
-  -Dlogic.apps.data-index.ilm.raw-events-retention=30d
+  -Dlogic.apps.data-index.elasticsearch.transform.time-window=30m \
+  -Dlogic.apps.data-index.elasticsearch.raw-events-retention=30d
 
 # Verify transform query
 curl http://localhost:9200/_transform/workflow-instances-transform | jq '.transforms[0].source.query'
@@ -193,13 +193,13 @@ data_index_transform_lag{transform="task-executions-transform"} 15.0
 
 ```properties
 # Enable/disable transform metrics collection
-logic.apps.data-index.metrics.transform.enabled=true
+logic.apps.data-index.elasticsearch.metrics.enabled=true
 
 # How often to poll Transform Stats API
 # Default: 30s (recommended for production)
 # Lower values (5s-10s) for development
 # Higher values (60s-120s) for high-scale deployments
-logic.apps.data-index.metrics.transform.poll-interval=30s
+logic.apps.data-index.elasticsearch.metrics.poll-interval=30s
 ```
 
 ### Grafana Dashboard
@@ -286,7 +286,7 @@ Possible causes:
 Symptom: Metrics stuck at same value
 
 Possible causes:
-1. **Metrics collection disabled** - Check `logic.apps.data-index.metrics.transform.enabled=true`
+1. **Metrics collection disabled** - Check `logic.apps.data-index.elasticsearch.metrics.enabled=true`
 2. **Transform not running** - Check transform state via Elasticsearch API
 3. **Scheduler not running** - Check application logs for scheduled job execution
 
@@ -306,17 +306,17 @@ curl http://localhost:9200/_transform/workflow-instances-transform/_stats?pretty
 
 ### Validation Errors
 
-**Error:** "Invalid time window format: xyz"
+**Error:** startup fails converting `xyz` to `java.time.Duration`
 
-**Solution:** Use valid format: `1h`, `30m`, `2h`, `7d` or ISO-8601 (`PT1H`, `P7D`)
+**Solution:** Use a Quarkus duration: `30m`, `1h`, `7d` or ISO-8601 (`PT1H`, `P7D`). A bare number means seconds.
 
 ---
 
-**Error:** "Smart filter time window (8d) cannot exceed ILM retention (7d)"
+**Error:** "Transform time window (PT192H) cannot exceed raw events retention (PT168H)"
 
 **Solution:** Either:
-1. Reduce time window: `logic.apps.data-index.transform.smart-filter.time-window=7d`
-2. Increase retention: `logic.apps.data-index.ilm.raw-events-retention=8d`
+1. Reduce time window: `logic.apps.data-index.elasticsearch.transform.time-window=7d`
+2. Increase retention: `logic.apps.data-index.elasticsearch.raw-events-retention=8d`
 
 ---
 

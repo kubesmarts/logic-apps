@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import org.apache.hc.core5.http.ParseException;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.kubesmarts.logic.dataindex.storage.elasticsearch.config.ElasticsearchMetricsConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -70,17 +70,17 @@ public class ElasticsearchTransformMetricsCollector {
     Rest5Client restClient;
     @Inject
     ObjectMapper objectMapper;
-    @ConfigProperty(name = "logic.apps.data-index.metrics.transform.enabled", defaultValue = "true")
-    boolean metricsEnabled;
+    @Inject
+    ElasticsearchMetricsConfiguration config;
 
     /**
      * Collect metrics for all transforms on schedule.
      * <p>
-     * Default: every 30s (configurable via logic.apps.data-index.metrics.transform.poll-interval)
+     * Default: every 30s (configurable via logic.apps.data-index.elasticsearch.metrics.poll-interval)
      */
-    @Scheduled(every = "{logic.apps.data-index.metrics.transform.poll-interval:30s}")
+    @Scheduled(every = "{logic.apps.data-index.elasticsearch.metrics.poll-interval}")
     void collectTransformMetrics() {
-        if (!metricsEnabled) {
+        if (!config.enabled()) {
             return;
         }
 
