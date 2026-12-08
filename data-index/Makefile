@@ -9,10 +9,11 @@
 #   make test-mode2    # Full MODE 2 E2E test
 #   make test-mode3    # Full MODE 3 E2E test
 #   make clean         # Delete KIND cluster
+#   make docs-serve    # Build and serve the docs on http://localhost:8081
 #
 # ============================================================================
 
-.PHONY: help clean setup test-mode1 test-mode2 test-mode3 deploy-mode1 deploy-mode2 deploy-mode3 sync-vector-configs check-vector-configs
+.PHONY: help docs-build docs-serve docs-open docs-clean clean setup test-mode1 test-mode2 test-mode3 deploy-mode1 deploy-mode2 deploy-mode3 sync-vector-configs check-vector-configs
 
 # Configuration
 CLUSTER_NAME := data-index-test
@@ -83,11 +84,24 @@ help: ## Show this help message
 	@echo "  make m2             Alias for test-mode2"
 	@echo "  make m3             Alias for test-mode3"
 	@echo ""
+	@echo "$(GREEN)Documentation:$(NC)"
+	@echo "  make docs-serve     Build and serve the docs on http://localhost:8081 (PORT=... to change)"
+	@echo "  make docs-build     Build the docs into data-index-docs/target/generated-docs"
+	@echo "  make docs-open      Open the built docs without a server"
+	@echo "  make docs-clean     Delete the built docs"
+	@echo ""
 	@echo "$(GREEN)Image Building:$(NC)"
 	@echo "  make build-image-postgresql  Build PostgreSQL data-index-service image"
 	@echo "  make build-image-es          Build Elasticsearch data-index-service image"
 	@echo "  make build-image-kafka       Build Kafka ingestion service image"
 	@echo ""
+
+# ============================================================================
+# Documentation (delegates to data-index-docs/Makefile)
+# ============================================================================
+
+docs-build docs-serve docs-open docs-clean: ## Build, serve, open or clean the docs
+	@$(MAKE) -C data-index-docs $(@:docs-%=%)
 
 # ============================================================================
 # Image Building

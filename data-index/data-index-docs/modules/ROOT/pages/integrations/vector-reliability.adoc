@@ -11,23 +11,10 @@ Option reference: https://vector.dev/docs/reference/configuration/.
 
 == Event Flow and Guarantees
 
-[mermaid,vector-event-flow,svg]
-....
-flowchart TB
-  app["Quarkus Flow app"]
-  kernel["Kernel / container runtime"]
-  file["/var/log/containers/pod_namespace_container.log"]
-  transforms["Vector transforms<br/>parse_json, filter, route, build row"]
-  buffer["Vector per-sink buffer<br/>PostgreSQL: in-memory, Elasticsearch: disk"]
-  raw["Raw tables / raw indices"]
-  norm["Normalized data"]
-  app -- "stdout write, OS buffer" --> kernel
-  kernel -- "write to disk" --> file
-  file -- "kubernetes_logs, offset checkpointed in data_dir" --> transforms
-  transforms --> buffer
-  buffer -- "postgres / elasticsearch sink, retries with backoff" --> raw
-  raw -- "Data Index polling / ES Transforms" --> norm
-....
+The path from the app's stdout to the raw tables or indices.
+Numbers mark the failure points listed below: red for loss, amber for duplication.
+
+image::diagrams/vector-event-flow.svg["Vector event path from stdout to the raw tables, with the loss and duplication points"]
 
 **Critical points of failure:**
 
@@ -84,19 +71,9 @@ kubectl get events --field-selector reason=Evicted
 
 === 3. Rotated Log Files Deleted Before Vector Reads Them
 
-**Scenario:**
+**Scenario:** the kubelet rotates and deletes container log files while Vector is still behind.
 
-[mermaid,vector-log-rotation,svg]
-....
-sequenceDiagram
-  participant K as kubelet
-  participant F as Log files
-  participant V as Vector
-  K->>F: rotate pod.log to pod.log.1 (size over containerLogMaxSize)
-  V->>F: still reading pod.log.1
-  K->>F: delete pod.log.6 (containerLogMaxFiles reached)
-  Note over F,V: events in pod.log.6 are lost if Vector never opened it
-....
+image::diagrams/vector-log-rotation.svg["Sequence: kubelet deletes a rotated log file that Vector never opened"]
 
 **Risk:** Low-to-Medium. Vector's `kubernetes_logs` source uses
 `oldest_first: true` and a very large `rotate_wait_secs`, so it keeps reading a
@@ -193,23 +170,9 @@ rate(vector_component_utilization{component_id="postgres_workflow"}[5m])   # ~1.
 
 === 5. Vector Crash Between Send and Checkpoint
 
-**Scenario:**
+**Scenario:** Vector saves the file offset after sending events, so a crash in between makes it send the same events again.
 
-[mermaid,vector-crash-duplication,svg]
-....
-sequenceDiagram
-  participant F as pod.log
-  participant V as Vector
-  participant D as data_dir (offsets)
-  participant S as Storage
-  V->>F: read events
-  V->>S: send events (success)
-  V--xD: crash before the new offset is persisted
-  V->>D: restart, load last persisted offset
-  V->>F: read the same events again
-  V->>S: send them again
-  Note over V,S: duplication, not loss
-....
+image::diagrams/vector-crash-duplication.svg["Sequence: Vector crashes before saving its offset and sends the same events again"]
 
 **Risk:** Low - duplicates are harmless:
 

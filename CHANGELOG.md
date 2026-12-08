@@ -14,6 +14,7 @@ See [docs/RELEASE.md](docs/RELEASE.md).
 
 ### Changed
 
+- Data Index docs diagrams redrawn in the Kubesmarts style and readable at page width ([#196](https://github.com/kubesmarts/logic-apps/issues/196)).
 - **BREAKING** Vector env `WORKFLOW_NAMESPACE` → `WORKFLOW_NAMESPACES` (comma-separated), Helm value `vector.workflowNamespace` → `vector.workflowNamespaces` (list) ([#86](https://github.com/kubesmarts/logic-apps/issues/86)).
 - **BREAKING** Data Index config keys moved under `logic.apps.data-index.<area>.<setting>`, no fallback; see the configuration reference ([#183](https://github.com/kubesmarts/logic-apps/issues/183)):
   - `data-index.ingestion.jdbc-batch.*` → `logic.apps.data-index.ingestion.jdbc.*` (Helm env `DATA_INDEX_INGESTION_JDBC_BATCH_*` → `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_*`)

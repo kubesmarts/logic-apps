@@ -9,21 +9,9 @@ Ingestion source:: How lifecycle events enter Data Index: *raw events* written i
 Data Index owns everything from the ingestion source onward: the raw event schema, normalization, storage and the API.
 Producing events and shipping them to the ingestion source is not part of Data Index.
 
-[mermaid,storage-and-ingestion,svg]
-....
-flowchart LR
-  subgraph outside["Outside Data Index"]
-    app["Quarkus Flow app"]
-    shipper["Collector or Kafka producer"]
-  end
-  subgraph di["Data Index"]
-    src["Ingestion source<br/>raw events · Kafka"]
-    norm["Normalization"]
-    store["Storage<br/>PostgreSQL · Elasticsearch"]
-    api["GraphQL API"]
-  end
-  app --> shipper --> src --> norm --> store --> api
-....
+The diagram marks the two choices; the rest of the path is the same in every setup.
+
+image::diagrams/storage-and-ingestion.svg["The two choices of a Data Index setup: ingestion source and storage"]
 
 == Storage
 

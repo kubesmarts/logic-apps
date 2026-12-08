@@ -33,17 +33,9 @@ Elasticsearch storage uses **Elasticsearch Transforms** for real-time event norm
 
 == Architecture Diagram
 
-[mermaid,elasticsearch-raw-events,svg]
-....
-flowchart TB
-  writer["Writer (collector, job, app)"]
-  raw["Raw indices<br/>workflow-events-*, task-events-*"]
-  norm["Normalized indices<br/>workflow-instances, task-executions"]
-  api["GraphQL API (SmallRye GraphQL)"]
-  writer -- "index documents" --> raw
-  raw -- "ES Transform, continuous, 1s frequency" --> norm
-  norm -- "Elasticsearch Java Client" --> api
-....
+Continuous transforms, created by Data Index, aggregate raw event documents into one document per workflow instance and one per task.
+
+image::diagrams/elasticsearch-raw-events.svg["Elasticsearch raw events flow: writer, raw indices, continuous transforms, normalized indices and GraphQL API"]
 
 == Data Flow
 

@@ -4,24 +4,10 @@
 Data Index turns a stream of lifecycle events into a queryable picture of every workflow instance.
 It has three stages; the first two depend on the xref:explanation/storage-and-ingestion.adoc[storage and ingestion source] you choose.
 
-[mermaid,architecture,svg]
-....
-flowchart TB
-  app["Quarkus Flow app"]
-  subgraph source["Ingestion source"]
-    raw_pg["Raw event tables<br/>workflow_events_raw, task_events_raw<br/>(PostgreSQL)"]
-    raw_es["Raw event indices<br/>workflow-events-*, task-events-*<br/>(Elasticsearch)"]
-    kafka["Kafka topic<br/>flow-lifecycle-out<br/>(PostgreSQL)"]
-  end
-  subgraph storage["Storage"]
-    pg["workflow_instances / task_instances<br/>(PostgreSQL)"]
-    es["workflow-instances / task-executions<br/>(Elasticsearch)"]
-  end
-  api["GraphQL API (read-only)"]
-  app -- "lifecycle events, shipped by a collector or a Kafka producer" --> source
-  source -- "normalization: merge events per instance and task" --> storage
-  storage --> api
-....
+The diagram reads top to bottom.
+Each column is one supported setup: the storage and the ingestion source decide how events reach the normalized storage.
+
+image::diagrams/architecture.svg["Data Index architecture: emit, ship, ingestion source, normalize, store and query for the three supported setups"]
 
 == Normalization
 
