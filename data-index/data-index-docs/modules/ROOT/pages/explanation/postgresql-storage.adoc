@@ -28,17 +28,10 @@ The schema is created by `logic-db-migrator`, see xref:how-to/prepare-database.a
 
 == Raw events ingestion
 
-[mermaid,postgresql-raw-events,svg]
-....
-flowchart TB
-  writer["Writer (collector, job, app)"]
-  raw["workflow_events_raw / task_events_raw"]
-  norm["workflow_instances / task_instances"]
-  api["GraphQL API"]
-  writer -- "INSERT" --> raw
-  raw -- "Data Index polls, idempotent UPSERT, deletes the raw rows" --> norm
-  norm -- "JPA" --> api
-....
+Pollers inside Data Index move each raw row into the normalized tables, then delete it.
+Rows that keep failing go to the DLQ tables.
+
+image::diagrams/postgresql-raw-events.svg["PostgreSQL raw events flow: writer, raw tables, pollers, normalized tables and GraphQL API, with the DLQ tables"]
 
 Raw tables are a short-lived inbox with typed columns, not an event history.
 Rows are deleted as soon as they are normalized, so these tables stay near-empty.

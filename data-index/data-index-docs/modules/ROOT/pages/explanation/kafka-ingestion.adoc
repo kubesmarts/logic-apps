@@ -8,24 +8,9 @@ Instead of reading raw event tables, Data Index consumes lifecycle CloudEvents f
 
 While it runs, turn raw-table polling off on the `-postgresql` image.
 
-Event pipeline:
-[mermaid,kafka-ingestion,svg]
-....
-flowchart TB
-  app["Quarkus Flow"]
-  topic["Kafka topic: flow-lifecycle-out"]
-  consumer["KafkaLifecycleConsumer"]
-  proc["WorkflowEventProcessor / TaskExecutionProcessor"]
-  tables["PostgreSQL normalized tables"]
-  api["Data Index GraphQL API"]
-  dlq["data-index-events-dlq topic"]
-  app -- "publishes CloudEvents" --> topic
-  topic -- "SmallRye Reactive Messaging" --> consumer
-  consumer -- "event validation and routing" --> proc
-  proc -- "JDBC UPSERT with field-level idempotency" --> tables
-  tables -- "JPA/Hibernate" --> api
-  consumer -. "failed records" .-> dlq
-....
+Event pipeline, from the app to the GraphQL API. Records that fail go to the DLQ topic:
+
+image::diagrams/kafka-ingestion.svg["Kafka ingestion flow: app, topic, consumer, event processors, normalized tables and GraphQL API, with the DLQ topic"]
 
 == Components
 
@@ -131,24 +116,10 @@ Task events are not lost when they arrive before their workflow.
 
 === Example
 
-[mermaid,kafka-fk-recovery,svg]
-....
-sequenceDiagram
-  participant K as Kafka
-  participant I as Ingestion service
-  participant W as workflow_instances
-  participant T as task_instances
-  K->>I: task.started(wf-1)
-  I->>T: INSERT task
-  T--xI: FK violation, wf-1 does not exist
-  I->>W: INSERT placeholder (id = wf-1)
-  I->>T: retry INSERT task
-  K->>I: task.completed(wf-1)
-  I->>T: UPDATE task
-  K->>I: workflow.started(wf-1)
-  I->>W: UPDATE name, namespace, ... (replaces placeholder)
-  Note over W,T: Result: 1 workflow row, task rows for wf-1
-....
+`task.started` for workflow `wf-1` arrives before `workflow.started`.
+Data Index inserts a placeholder workflow row, then fills it in when the workflow event arrives:
+
+image::diagrams/kafka-fk-recovery.svg["Sequence: a task event arrives before its workflow and Data Index inserts a placeholder workflow row"]
 
 == Error Handling
 

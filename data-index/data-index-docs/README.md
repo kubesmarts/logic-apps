@@ -56,12 +56,15 @@ Open the generated HTML directly:
 open target/generated-docs/index.html
 ```
 
-Or serve with a local web server:
+Or build and serve with a local web server:
 
 ```bash
-npm run serve
-# Open http://localhost:8080
+cd data-index
+make docs-serve             # http://localhost:8081
+make docs-serve PORT=9000   # another port
 ```
+
+Also `make docs-build`, `make docs-open` and `make docs-clean`.
 
 ## Documentation Structure
 
@@ -84,8 +87,16 @@ Kubernetes, Helm and collector deployment belong to the [logic-operator docs](ht
 
 1. Edit AsciiDoc files in `modules/ROOT/pages/`
 2. Update navigation in `modules/ROOT/nav.adoc`
-3. Rebuild with `npm run build` or run `npm run dev` for auto-rebuild
-4. View changes at `http://localhost:8080` (dev) or `target/generated-docs/index.html`
+3. Rebuild with `make docs-build` (keep `make docs-serve` running in another terminal and refresh)
+4. View changes at `http://localhost:8081` or `target/generated-docs/index.html`
+
+## Diagrams
+
+Diagrams in `modules/ROOT/images/diagrams/` come from the [Logic Apps — Diagrams](https://www.figma.com/design/vt7z2V0FLqxVCvsN6inYVM) Figma file, which also holds the component library (colours, text styles, nodes).
+Edit them in Figma, not in the SVG.
+
+Each frame is 886 px wide, so it shows at about 1:1 in the page.
+Export the frame as SVG with text kept as text, then embed a subset of Inter so the file renders the same everywhere (about 20–50 KB per diagram).
 
 ## Antora Configuration
 

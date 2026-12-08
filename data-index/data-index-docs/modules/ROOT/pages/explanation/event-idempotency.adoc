@@ -30,21 +30,10 @@ A task's `taskName` also follows this rule.
 
 === Status
 
-Status follows the newest event.
-An event older than the last one applied cannot change it:
+Status follows the newest event by event time, not by arrival order.
+A late event older than the last one applied cannot move the status backwards:
 
-[mermaid,status-late-event,svg]
-....
-sequenceDiagram
-  participant E as Events (arrival order)
-  participant R as Workflow row
-  E->>R: workflow.started @ 10:00
-  Note right of R: RUNNING, last event 10:00
-  E->>R: workflow.completed @ 10:05
-  Note right of R: COMPLETED, last event 10:05
-  E-xR: workflow.completed @ 10:01 (late)
-  Note right of R: ignored, 10:01 is older than 10:05
-....
+image::diagrams/status-late-event.svg["Sequence: a late workflow.completed event is ignored because it is older than the last applied event"]
 
 With Elasticsearch storage the transform also ranks terminal states (`COMPLETED`, `FAULTED`, `CANCELLED`) above `RUNNING`.
 
