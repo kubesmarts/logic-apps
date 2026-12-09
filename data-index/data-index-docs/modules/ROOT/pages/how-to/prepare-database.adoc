@@ -79,6 +79,7 @@ docker run --rm --network data-index \
 * On Kubernetes, leave `LOGIC_APPS_MIGRATOR_TERMINATION_LOG_PATH` unset. The report then goes to `/dev/termination-log`.
 
 The migrator records its progress in the `flyway_data_index_history` table.
+For every variable, stream and report field, see xref:reference/db-migrator.adoc[DB migrator].
 
 === 5. Check the tables
 
@@ -100,3 +101,4 @@ To manage them yourself, see xref:how-to/connect-elasticsearch.adoc#_manage_the_
 
 * xref:how-to/connect-postgresql.adoc[Connect to PostgreSQL]
 * xref:reference/database-schema.adoc[Storage schema]
+* xref:reference/db-migrator.adoc[DB migrator]

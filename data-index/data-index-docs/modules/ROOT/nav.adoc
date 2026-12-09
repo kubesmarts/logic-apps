@@ -15,6 +15,7 @@
 
 * Reference
 ** xref:reference/images.adoc[Container images]
+** xref:reference/db-migrator.adoc[DB migrator]
 ** xref:reference/configuration.adoc[Configuration]
 ** xref:reference/endpoints.adoc[Ports and endpoints]
 ** xref:reference/graphql-api.adoc[GraphQL API]

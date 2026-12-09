@@ -25,7 +25,7 @@ All images are published to `quay.io/kubesmarts` for `linux/amd64` and `linux/ar
 |`quay.io/kubesmarts/logic-db-migrator`
 |`<version>`
 |PostgreSQL storage
-|One-shot Flyway runner that creates and upgrades the PostgreSQL schema.
+|One-shot Flyway runner that creates and upgrades the PostgreSQL schema. See xref:reference/db-migrator.adoc[DB migrator].
 |===
 
 `<version>` is the release, for example `{image-version}`.
