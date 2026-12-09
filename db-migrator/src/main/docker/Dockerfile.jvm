@@ -31,7 +31,7 @@ COPY --chown=185:0 target/quarkus-app/quarkus/ /deployments/quarkus/
 
 # OCI Labels
 LABEL org.opencontainers.image.title="Logic DB Migrator"
-LABEL org.opencontainers.image.description="One-shot Flyway migration runner for the runtime schema stream bundled from quarkus-flow's db-migration extension"
+LABEL org.opencontainers.image.description="One-shot Flyway migration runner for the Quarkus Flow runtime, Quarkus Flow Quartz and Data Index PostgreSQL schemas"
 LABEL org.opencontainers.image.source="https://github.com/kubesmarts/logic-apps"
 LABEL org.opencontainers.image.vendor="KubeSmarts"
 LABEL org.opencontainers.image.version="${VERSION}"

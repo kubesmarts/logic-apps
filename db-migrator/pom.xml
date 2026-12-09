@@ -14,7 +14,7 @@
   <groupId>org.kubesmarts.logic.apps</groupId>
   <artifactId>db-migrator</artifactId>
   <name>KubeSmarts Logic Apps :: DB Migrator</name>
-  <description>Schema-agnostic Flyway migration runner, run as a one-shot Job against the runtime schema stream bundled from quarkus-flow's db-migration extension</description>
+  <description>One-shot Flyway migration runner for the Quarkus Flow runtime, Quarkus Flow Quartz and Data Index PostgreSQL schemas</description>
 
   <properties>
     <java.module.name>org.kubesmarts.logic.apps.dbmigrator</java.module.name>
