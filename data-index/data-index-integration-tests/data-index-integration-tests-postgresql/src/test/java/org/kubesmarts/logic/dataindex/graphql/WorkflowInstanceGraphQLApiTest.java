@@ -27,6 +27,7 @@ import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -617,5 +618,42 @@ public class WorkflowInstanceGraphQLApiTest {
             .body("data.getWorkflowInstances.size()", equalTo(1))
             .body("data.getWorkflowInstances[0].id", equalTo(TEST_WORKFLOW_ID_1))
             .body("data.getWorkflowInstances[0].workflowApplicationId", equalTo("flow-pool-member-01"));
+    }
+
+    @Test
+    void testListQueriesDefaultToFiftyResults() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            for (int i = 0; i < 60; i++) {
+                WorkflowInstanceEntity instance = new WorkflowInstanceEntity();
+                instance.setId("test-default-limit-" + i);
+                instance.setNamespace("test-namespace");
+                instance.setName("default-limit");
+                instance.setVersion("1.0.0");
+                instance.setStatus(WorkflowInstanceStatus.RUNNING);
+                instance.setStartedAt(ZonedDateTime.now());
+                em.persist(instance);
+            }
+        });
+
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("query", "{ getWorkflowInstances { id } }"))
+        .when()
+            .post("/graphql")
+        .then()
+            .statusCode(200)
+            .body("data.getWorkflowInstances.size()", equalTo(50));
+    }
+
+    @Test
+    void testLimitAboveMaximumIsRejected() {
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("query", "{ getWorkflowInstances(limit: 1001) { id } }"))
+        .when()
+            .post("/graphql")
+        .then()
+            .statusCode(200)
+            .body("errors[0].message", equalTo("limit must be between 1 and 1000"));
     }
 }
