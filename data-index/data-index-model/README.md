@@ -127,19 +127,31 @@ public class TaskExecution {
 
 ```java
 public enum WorkflowInstanceStatus {
+    PENDING,
     RUNNING,
+    WAITING,
     COMPLETED,
     FAULTED,
     CANCELLED,
-    SUSPENDED,
-    RESUMED
+    SUSPENDED
 }
 ```
 
-Maps to Open Workflow 1.0.0 CloudEvent types:
-- `io.serverlessworkflow.workflow.started.v1` → `RUNNING`
-- `io.serverlessworkflow.workflow.completed.v1` → `COMPLETED`
-- etc.
+Workflow CloudEvent → status (`LifecycleEventUtils.defineStatusLooking`):
+
+| CloudEvent | Status |
+|---|---|
+| `io.serverlessworkflow.workflow.started.v1` | `RUNNING` |
+| `io.serverlessworkflow.workflow.resumed.v1` | `RUNNING` (there is no `RESUMED` status) |
+| `io.serverlessworkflow.workflow.suspended.v1` | `SUSPENDED` |
+| `io.serverlessworkflow.workflow.cancelled.v1` | `CANCELLED` |
+| `io.serverlessworkflow.workflow.faulted.v1` | `FAULTED` |
+| `io.serverlessworkflow.workflow.completed.v1` | `COMPLETED` |
+| `io.serverlessworkflow.workflow.status-changed.v1` | The `status` in the event payload |
+
+No dedicated event produces `PENDING` or `WAITING`:
+- `WAITING` arrives only through `status-changed.v1`, emitted when a `wait` or `listen` task blocks.
+- `PENDING` is the SDK's initial instance state. No event carries it today.
 
 ## Storage API
 
