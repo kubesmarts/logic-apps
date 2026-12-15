@@ -25,6 +25,7 @@ See [docs/RELEASE.md](docs/RELEASE.md).
   - `data-index.transform.sync-delay` → `logic.apps.data-index.elasticsearch.transform.sync-delay`
   - `logic.apps.data-index.ilm.raw-events-retention` → `logic.apps.data-index.elasticsearch.raw-events-retention`
   - `logic.apps.data-index.metrics.transform.*` → `logic.apps.data-index.elasticsearch.metrics.*`
+- **BREAKING** `getWorkflowInstances` and `getTaskExecutions` default to 50 results and reject a `limit` outside 1–1000. Before, Elasticsearch returned at most 10 without `limit` ([#200](https://github.com/kubesmarts/logic-apps/issues/200)).
 - Elasticsearch time-window, raw-events-retention and sync-delay are parsed as Quarkus durations; a value without a unit now means seconds ([#183](https://github.com/kubesmarts/logic-apps/issues/183)).
 
 ### Deprecated

@@ -28,7 +28,9 @@ The API is the same for every storage and ingestion source.
 |`[TaskExecution]` of one instance.
 |===
 
-Without `limit`, a list query returns every match.
+`limit` defaults to 50 and must be between 1 and 1000;
+a larger value returns a GraphQL error.
+Use `offset` to read further pages.
 
 == Types
 

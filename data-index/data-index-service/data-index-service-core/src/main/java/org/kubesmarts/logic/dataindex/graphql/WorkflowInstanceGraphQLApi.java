@@ -19,15 +19,23 @@ import java.util.List;
 
 import org.eclipse.microprofile.graphql.Description;
 import org.eclipse.microprofile.graphql.GraphQLApi;
+import org.eclipse.microprofile.graphql.GraphQLException;
 import org.eclipse.microprofile.graphql.Name;
 import org.eclipse.microprofile.graphql.NonNull;
 import org.eclipse.microprofile.graphql.Query;
 import org.kubesmarts.logic.dataindex.api.TaskExecutionStorage;
 import org.kubesmarts.logic.dataindex.api.WorkflowInstanceStorage;
+import org.kubesmarts.logic.dataindex.graphql.filter.OrderByConverter;
+import org.kubesmarts.logic.dataindex.graphql.filter.TaskExecutionFilter;
+import org.kubesmarts.logic.dataindex.graphql.filter.TaskExecutionOrderBy;
+import org.kubesmarts.logic.dataindex.graphql.filter.WorkflowInstanceFilter;
+import org.kubesmarts.logic.dataindex.graphql.filter.WorkflowInstanceOrderBy;
 import org.kubesmarts.logic.dataindex.model.TaskExecution;
 import org.kubesmarts.logic.dataindex.model.WorkflowInstance;
 
 import jakarta.inject.Inject;
+
+import static org.kubesmarts.logic.dataindex.graphql.filter.FilterConverter.*;
 
 /**
  * GraphQL API for Open Workflow 1.0.0 execution data.
@@ -42,6 +50,9 @@ import jakarta.inject.Inject;
  */
 @GraphQLApi
 public class WorkflowInstanceGraphQLApi {
+
+    static final int DEFAULT_LIMIT = 50;
+    static final int MAX_LIMIT = 1000;
 
     @Inject
     WorkflowInstanceStorage workflowInstanceStorage;
@@ -73,34 +84,32 @@ public class WorkflowInstanceGraphQLApi {
      *
      * @param filter  Optional filter criteria
      * @param orderBy Optional sort order
-     * @param limit   Maximum number of results
+     * @param limit   Maximum number of results (default {@value #DEFAULT_LIMIT}, max {@value #MAX_LIMIT})
      * @param offset  Number of results to skip
      * @return List of workflow instances matching criteria
      */
     @Query("getWorkflowInstances")
     @Description("Get multiple workflow instances with optional filtering, sorting, and pagination.")
     public List<WorkflowInstance> getWorkflowInstances(
-            @Name("filter") org.kubesmarts.logic.dataindex.graphql.filter.WorkflowInstanceFilter filter,
-            @Name("orderBy") org.kubesmarts.logic.dataindex.graphql.filter.WorkflowInstanceOrderBy orderBy,
-            @Name("limit") Integer limit,
-            @Name("offset") Integer offset) {
+            @Name("filter") WorkflowInstanceFilter filter,
+            @Name("orderBy") WorkflowInstanceOrderBy orderBy,
+            @Name("limit") @Description("Default 50, maximum 1000.") Integer limit,
+            @Name("offset") Integer offset) throws GraphQLException {
 
         org.kie.kogito.persistence.api.query.Query<WorkflowInstance> query = workflowInstanceStorage.query();
 
         // Apply filter
         if (filter != null) {
-            query.filter(org.kubesmarts.logic.dataindex.graphql.filter.FilterConverter.convert(filter));
+            query.filter(convert(filter));
         }
 
         // Apply ordering
         if (orderBy != null) {
-            query.sort(org.kubesmarts.logic.dataindex.graphql.filter.OrderByConverter.convert(orderBy));
+            query.sort(OrderByConverter.convert(orderBy));
         }
 
         // Apply pagination
-        if (limit != null) {
-            query.limit(limit);
-        }
+        query.limit(resolveLimit(limit));
         if (offset != null) {
             query.offset(offset);
         }
@@ -133,34 +142,32 @@ public class WorkflowInstanceGraphQLApi {
      *
      * @param filter  Optional filter criteria
      * @param orderBy Optional sort order
-     * @param limit   Maximum number of results
+     * @param limit   Maximum number of results (default {@value #DEFAULT_LIMIT}, max {@value #MAX_LIMIT})
      * @param offset  Number of results to skip
      * @return List of task executions matching criteria
      */
     @Query("getTaskExecutions")
     @Description("Get multiple task executions with optional filtering, sorting, and pagination.")
     public List<TaskExecution> getTaskExecutions(
-            @Name("filter") org.kubesmarts.logic.dataindex.graphql.filter.TaskExecutionFilter filter,
-            @Name("orderBy") org.kubesmarts.logic.dataindex.graphql.filter.TaskExecutionOrderBy orderBy,
-            @Name("limit") Integer limit,
-            @Name("offset") Integer offset) {
+            @Name("filter") TaskExecutionFilter filter,
+            @Name("orderBy") TaskExecutionOrderBy orderBy,
+            @Name("limit") @Description("Default 50, maximum 1000.") Integer limit,
+            @Name("offset") Integer offset) throws GraphQLException {
 
-        org.kie.kogito.persistence.api.query.Query<TaskExecution> query = taskExecutionStorage.query();
+        var query = taskExecutionStorage.query();
 
         // Apply filter
         if (filter != null) {
-            query.filter(org.kubesmarts.logic.dataindex.graphql.filter.FilterConverter.convert(filter));
+            query.filter(convert(filter));
         }
 
         // Apply ordering
         if (orderBy != null) {
-            query.sort(org.kubesmarts.logic.dataindex.graphql.filter.OrderByConverter.convert(orderBy));
+            query.sort(OrderByConverter.convert(orderBy));
         }
 
         // Apply pagination
-        if (limit != null) {
-            query.limit(limit);
-        }
+        query.limit(resolveLimit(limit));
         if (offset != null) {
             query.offset(offset);
         }
@@ -206,5 +213,15 @@ public class WorkflowInstanceGraphQLApi {
         // Load task executions using storage API
         List<TaskExecution> taskExecutions = taskExecutionStorage.findByWorkflowInstanceId(instance.getId());
         instance.setTaskExecutions(taskExecutions);
+    }
+
+    private static int resolveLimit(Integer limit) throws GraphQLException {
+        if (limit == null) {
+            return DEFAULT_LIMIT;
+        }
+        if (limit < 1 || limit > MAX_LIMIT) {
+            throw new GraphQLException("limit must be between 1 and " + MAX_LIMIT);
+        }
+        return limit;
     }
 }

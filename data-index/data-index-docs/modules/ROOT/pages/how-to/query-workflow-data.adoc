@@ -148,6 +148,7 @@ For tasks, use `inputArgs` / `outputArgs`.
 
 Combine `orderBy` with `limit` and `offset`.
 Without `orderBy`, the order between pages is not guaranteed.
+`limit` defaults to 50; the maximum is 1000.
 
 [source,graphql]
 ----
