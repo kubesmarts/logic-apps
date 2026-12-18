@@ -20,7 +20,7 @@ Change it with `QUARKUS_HTTP_PORT`, see xref:reference/configuration.adoc#_commo
 
 |`/q/graphql-ui/`
 |GET
-|Interactive GraphQL UI.
+|Interactive GraphQL UI. Returns `404` in protected security modes.
 
 |`/docs/`
 |GET
@@ -42,6 +42,8 @@ Change it with `QUARKUS_HTTP_PORT`, see xref:reference/configuration.adoc#_commo
 |GET
 |Prometheus metrics.
 |===
+
+In `API_KEY` and `OIDC` security modes, `/graphql` and `/graphql/schema.graphql` require credentials. The other endpoints stay open. See xref:how-to/secure-graphql-api.adoc[Secure the GraphQL API].
 
 == Kafka ingestion service
 

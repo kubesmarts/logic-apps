@@ -355,6 +355,7 @@ Single-document indices for GraphQL queries:
 
 * One document per task execution
 * Composite ID: `instance_id:task_position`
+* `namespace` from the task events' `workflowNamespace`, used for access control (see xref:how-to/secure-graphql-api.adoc[Secure the GraphQL API])
 * No ILM policy
 * Template: `task-executions.json`
 

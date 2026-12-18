@@ -15,6 +15,7 @@
  */
 package org.kubesmarts.logic.dataindex.graphql;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.microprofile.graphql.Description;
@@ -23,6 +24,7 @@ import org.eclipse.microprofile.graphql.GraphQLException;
 import org.eclipse.microprofile.graphql.Name;
 import org.eclipse.microprofile.graphql.NonNull;
 import org.eclipse.microprofile.graphql.Query;
+import org.kie.kogito.persistence.api.query.AttributeFilter;
 import org.kubesmarts.logic.dataindex.api.TaskExecutionStorage;
 import org.kubesmarts.logic.dataindex.api.WorkflowInstanceStorage;
 import org.kubesmarts.logic.dataindex.graphql.filter.OrderByConverter;
@@ -32,6 +34,8 @@ import org.kubesmarts.logic.dataindex.graphql.filter.WorkflowInstanceFilter;
 import org.kubesmarts.logic.dataindex.graphql.filter.WorkflowInstanceOrderBy;
 import org.kubesmarts.logic.dataindex.model.TaskExecution;
 import org.kubesmarts.logic.dataindex.model.WorkflowInstance;
+import org.kubesmarts.logic.dataindex.security.NamespaceAuthorizationService;
+import org.kubesmarts.logic.dataindex.security.NamespaceScope;
 
 import jakarta.inject.Inject;
 
@@ -60,6 +64,9 @@ public class WorkflowInstanceGraphQLApi {
     @Inject
     TaskExecutionStorage taskExecutionStorage;
 
+    @Inject
+    NamespaceAuthorizationService namespaceAuthorization;
+
     /**
      * Get a single workflow instance by ID.
      *
@@ -72,7 +79,7 @@ public class WorkflowInstanceGraphQLApi {
         if (id == null || id.isEmpty()) {
             throw new IllegalArgumentException("Workflow instance ID is required");
         }
-        WorkflowInstance instance = workflowInstanceStorage.get(id);
+        WorkflowInstance instance = findAuthorizedWorkflowInstance(id);
         if (instance != null) {
             loadTaskExecutions(instance);
         }
@@ -96,12 +103,14 @@ public class WorkflowInstanceGraphQLApi {
             @Name("limit") @Description("Default 50, maximum 1000.") Integer limit,
             @Name("offset") Integer offset) throws GraphQLException {
 
-        org.kie.kogito.persistence.api.query.Query<WorkflowInstance> query = workflowInstanceStorage.query();
-
-        // Apply filter
-        if (filter != null) {
-            query.filter(convert(filter));
+        int resolvedLimit = resolveLimit(limit);
+        NamespaceScope scope = namespaceAuthorization.currentScope();
+        if (scope.isEmpty()) {
+            return List.of();
         }
+
+        org.kie.kogito.persistence.api.query.Query<WorkflowInstance> query = workflowInstanceStorage.query();
+        query.filter(scoped(convert(filter), scope, workflowInstanceStorage.namespaceAttribute()));
 
         // Apply ordering
         if (orderBy != null) {
@@ -109,7 +118,7 @@ public class WorkflowInstanceGraphQLApi {
         }
 
         // Apply pagination
-        query.limit(resolveLimit(limit));
+        query.limit(resolvedLimit);
         if (offset != null) {
             query.offset(offset);
         }
@@ -134,7 +143,8 @@ public class WorkflowInstanceGraphQLApi {
         if (id == null || id.isEmpty()) {
             throw new IllegalArgumentException("Task execution ID is required");
         }
-        return taskExecutionStorage.get(id);
+        TaskExecution task = taskExecutionStorage.get(id);
+        return task != null && namespaceAuthorization.currentScope().permits(task.getNamespace()) ? task : null;
     }
 
     /**
@@ -154,12 +164,14 @@ public class WorkflowInstanceGraphQLApi {
             @Name("limit") @Description("Default 50, maximum 1000.") Integer limit,
             @Name("offset") Integer offset) throws GraphQLException {
 
-        var query = taskExecutionStorage.query();
-
-        // Apply filter
-        if (filter != null) {
-            query.filter(convert(filter));
+        int resolvedLimit = resolveLimit(limit);
+        NamespaceScope scope = namespaceAuthorization.currentScope();
+        if (scope.isEmpty()) {
+            return List.of();
         }
+
+        var query = taskExecutionStorage.query();
+        query.filter(scoped(convert(filter), scope, taskExecutionStorage.namespaceAttribute()));
 
         // Apply ordering
         if (orderBy != null) {
@@ -167,7 +179,7 @@ public class WorkflowInstanceGraphQLApi {
         }
 
         // Apply pagination
-        query.limit(resolveLimit(limit));
+        query.limit(resolvedLimit);
         if (offset != null) {
             query.offset(offset);
         }
@@ -184,7 +196,7 @@ public class WorkflowInstanceGraphQLApi {
     @Query("getTaskExecutionsByWorkflowInstance")
     @Description("Get task executions for a specific workflow instance.")
     public List<TaskExecution> getTaskExecutionsByWorkflowInstance(@Name("workflowInstanceId") String workflowInstanceId) {
-        WorkflowInstance instance = workflowInstanceStorage.get(workflowInstanceId);
+        WorkflowInstance instance = findAuthorizedWorkflowInstance(workflowInstanceId);
         if (instance == null) {
             return List.of();
         }
@@ -213,6 +225,20 @@ public class WorkflowInstanceGraphQLApi {
         // Load task executions using storage API
         List<TaskExecution> taskExecutions = taskExecutionStorage.findByWorkflowInstanceId(instance.getId());
         instance.setTaskExecutions(taskExecutions);
+    }
+
+    /**
+     * Out-of-scope instances are reported as not found, so callers cannot probe other namespaces.
+     */
+    private WorkflowInstance findAuthorizedWorkflowInstance(String id) {
+        WorkflowInstance instance = workflowInstanceStorage.get(id);
+        return instance != null && namespaceAuthorization.currentScope().permits(instance.getNamespace()) ? instance : null;
+    }
+
+    private static List<AttributeFilter<?>> scoped(List<AttributeFilter<?>> filters, NamespaceScope scope, String namespaceAttribute) {
+        List<AttributeFilter<?>> result = new ArrayList<>(filters);
+        scope.filter(namespaceAttribute).ifPresent(result::add);
+        return result;
     }
 
     private static int resolveLimit(Integer limit) throws GraphQLException {

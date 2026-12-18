@@ -10,6 +10,7 @@ See [docs/RELEASE.md](docs/RELEASE.md).
 
 ### Added
 
+- Data Index GraphQL API security: `API_KEY` and `OIDC` modes with `flow-admin`/`flow-invoker` roles and namespace grants, as in the Quarkus Flow runner. Default `NONE` keeps anonymous access ([#170](https://github.com/kubesmarts/logic-apps/issues/170)).
 - DB migrator reference page in the Data Index docs: image, env vars, streams and report format ([#172](https://github.com/kubesmarts/logic-apps/issues/172)).
 - Vector (MODE 1 and MODE 2) can tail several workflow namespaces feeding one Data Index ([#86](https://github.com/kubesmarts/logic-apps/issues/86)).
 
