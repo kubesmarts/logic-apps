@@ -251,4 +251,9 @@ public class ElasticsearchTaskExecutionStorage implements TaskExecutionStorage {
     public Set<StorageServiceCapability> capabilities() {
         return Set.of(StorageServiceCapability.JSON_QUERY);
     }
+
+    @Override
+    public String namespaceAttribute() {
+        return "namespace";
+    }
 }

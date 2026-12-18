@@ -111,4 +111,9 @@ public class TaskExecutionJPAStorage extends AbstractStorage<String, TaskInstanc
                 .map(mapToModel)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public String namespaceAttribute() {
+        return "workflowInstance.namespace";
+    }
 }

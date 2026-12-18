@@ -13,6 +13,9 @@
         "instance_id": {
           "type": "keyword"
         },
+        "namespace": {
+          "type": "keyword"
+        },
         "taskName": {
           "type": "text",
           "fields": {

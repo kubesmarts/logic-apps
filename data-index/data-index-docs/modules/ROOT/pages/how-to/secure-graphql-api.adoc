@@ -1,0 +1,140 @@
+= Secure the GraphQL API
+:page-aliases:
+
+Data Index protects `/graphql` with the same roles and namespace grants as the Quarkus Flow runner.
+Both images (`-postgresql` and `-elasticsearch`) use the same settings.
+
+== Choose a mode
+
+Set `LOGIC_APPS_DATA_INDEX_SECURITY_TYPE` to one of:
+
+[cols="1,3"]
+|===
+|Mode |Behavior
+
+|`NONE` (default)
+|No credentials. Anyone who can reach `/graphql` reads all data. Data Index logs a warning at startup.
+Use it only in development or behind a trusted network boundary.
+
+|`API_KEY`
+|Clients send `Authorization: Bearer <key>`. Keys are configured in Data Index.
+
+|`OIDC`
+|Clients send an OIDC access token as `Authorization: Bearer <token>`, validated by your identity provider.
+|===
+
+`NONE` is the default so that upgrades do not break existing clients.
+In production, select `API_KEY` or `OIDC`.
+A protected mode never falls back to anonymous access.
+
+== Access rules
+
+In `API_KEY` and `OIDC` modes:
+
+* Missing or invalid credentials return HTTP `401`.
+* An identity without `flow-admin` or `flow-invoker` returns HTTP `403`.
+* `flow-admin` reads every namespace.
+* `flow-invoker` reads only its granted namespaces. Names match exactly and are case-sensitive. The grant `*` means all namespaces.
+* An invoker with no grants reads nothing.
+* Out-of-scope records look like unknown records: `getWorkflowInstance` and `getTaskExecution` return `null`, and lists leave them out.
+* Records with an unknown namespace are visible only to callers with access to all namespaces. A PostgreSQL workflow created from task events before its `workflow.started` event has an unknown namespace.
+
+Namespace grants apply before sorting and pagination, so `limit` and `offset` count only records the caller may read.
+Tasks returned inside a workflow (`taskExecutions`) follow the workflow's access.
+
+To keep the role check but turn off namespace checks, set `LOGIC_APPS_DATA_INDEX_SECURITY_NAMESPACE_VALIDATE=false`.
+
+== Use API keys
+
+Each key has a name, a secret, roles and optional namespaces.
+The key name is the caller's identity.
+
+[source,bash]
+----
+LOGIC_APPS_DATA_INDEX_SECURITY_TYPE=API_KEY
+LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_CONSOLE_SECRET=<secret>
+LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_CONSOLE_ROLES=flow-admin
+LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_TEAMA_SECRET=<secret>
+LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_TEAMA_ROLES=flow-invoker
+LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_TEAMA_NAMESPACES=team-a,team-b
+----
+
+IMPORTANT: If you omit a key's namespaces, the key can read all namespaces, as in the runner.
+
+Environment variables turn key names into lower case, so the keys above are `console` and `teama`.
+Use letters and digits only in key names set through environment variables.
+
+Keep secrets in a Kubernetes `Secret`:
+
+[source,yaml]
+----
+env:
+  - name: LOGIC_APPS_DATA_INDEX_SECURITY_TYPE
+    value: API_KEY
+  - name: LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_TEAMA_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: data-index-api-keys
+        key: teama
+  - name: LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_TEAMA_ROLES
+    value: flow-invoker
+  - name: LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_TEAMA_NAMESPACES
+    value: team-a
+----
+
+Query with a key:
+
+[source,bash]
+----
+curl -s http://localhost:8080/graphql \
+  -H "Authorization: Bearer $DATA_INDEX_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"{ getWorkflowInstances(limit: 5) { id namespace status } }"}'
+----
+
+== Use OIDC
+
+Data Index validates tokens with the https://quarkus.io/guides/security-oidc-bearer-token-authentication[Quarkus OIDC extension^], so every `QUARKUS_OIDC_*` property applies.
+
+[source,bash]
+----
+LOGIC_APPS_DATA_INDEX_SECURITY_TYPE=OIDC
+QUARKUS_OIDC_TENANT_ENABLED=true
+QUARKUS_OIDC_AUTH_SERVER_URL=https://keycloak.example.com/realms/logic
+QUARKUS_OIDC_CLIENT_ID=data-index
+----
+
+Startup fails if `QUARKUS_OIDC_TENANT_ENABLED` is `true` in another mode, or `false` in `OIDC` mode.
+
+Roles come from the token's `groups` claim, or from Keycloak realm and client roles.
+To read them from another claim, set `QUARKUS_OIDC_ROLES_ROLE_CLAIM_PATH`.
+
+Namespace grants come from the `namespace` claim.
+To use another claim, set `LOGIC_APPS_DATA_INDEX_SECURITY_NAMESPACE_CLAIM`.
+The claim can hold one namespace, a comma-separated string or an array.
+A missing or blank claim gives an invoker no access.
+
+Query with a token:
+
+[source,bash]
+----
+TOKEN=$(curl -s https://keycloak.example.com/realms/logic/protocol/openid-connect/token \
+  -d grant_type=client_credentials -d client_id=my-client -d client_secret=<secret> | jq -r .access_token)
+
+curl -s http://localhost:8080/graphql \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"{ getTaskExecutions(limit: 5) { id taskName status } }"}'
+----
+
+== Endpoints in protected modes
+
+* `/graphql` and `/graphql/schema.graphql` require credentials and an accepted role. Schema introspection follows the same rule.
+* `/q/graphql-ui/` returns `404`. Use a client that can send the `Authorization` header.
+* `/q/health/live`, `/q/health/ready`, `/q/metrics`, `/docs/` and `/` stay open, so probes keep working.
+
+== Elasticsearch task namespaces
+
+In Elasticsearch, a task's namespace comes from the `workflowNamespace` field of its task events.
+Tasks without it are visible only to callers with access to all namespaces.
+Quarkus Flow is adding this field to task events (https://github.com/quarkiverse/quarkus-flow/issues/1258[quarkus-flow#1258^]).

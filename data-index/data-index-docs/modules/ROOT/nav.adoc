@@ -11,6 +11,7 @@
 ** xref:how-to/prepare-database.adoc[Prepare the database]
 ** xref:how-to/configure-quarkus-flow-app.adoc[Configure a Quarkus Flow app]
 ** xref:how-to/query-workflow-data.adoc[Query workflow data]
+** xref:how-to/secure-graphql-api.adoc[Secure the GraphQL API]
 ** xref:how-to/troubleshoot.adoc[Troubleshoot]
 
 * Reference

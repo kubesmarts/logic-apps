@@ -41,6 +41,7 @@ public interface TaskInstanceEntityMapper {
      * Field names match between entity and model (Open Workflow alignment).
      */
     @Mapping(target = "eventTimestamp", ignore = true)
+    @Mapping(target = "namespace", source = "workflowInstance.namespace")
     TaskExecution toModel(TaskInstanceEntity entity);
 
     /**

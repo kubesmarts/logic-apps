@@ -28,6 +28,8 @@ curl -s http://localhost:8080/graphql \
 
 For interactive exploration with autocompletion, open `/q/graphql-ui/`.
 
+If Data Index runs in a protected mode, add `-H "Authorization: Bearer <key-or-token>"` to each request. The GraphQL UI is not served in protected modes. See xref:how-to/secure-graphql-api.adoc[Secure the GraphQL API].
+
 == Get one instance with its tasks
 
 [source,graphql]

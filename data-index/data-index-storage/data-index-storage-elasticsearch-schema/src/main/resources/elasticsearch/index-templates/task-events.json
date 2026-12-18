@@ -39,6 +39,9 @@
             }
           }
         },
+        "workflowNamespace": {
+          "type": "keyword"
+        },
         "taskPosition": {
           "type": "text",
           "fields": {
