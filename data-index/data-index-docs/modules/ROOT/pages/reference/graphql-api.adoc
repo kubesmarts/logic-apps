@@ -98,7 +98,7 @@ You cannot select fields inside them, but you can filter on them (see below).
 
 |`id`, `name`, `namespace`, `version`, `workflowApplicationId` |`StringFilterInput`
 |`status` |`WorkflowInstanceStatusFilterInput`
-|`startTime`, `endTime` |`DateTimeFilterInput`
+|`startedAt`, `endedAt` |`DateTimeFilterInput`
 |`input`, `output` |`JsonFilterInput`
 |`error` |`ErrorFilterInput`
 |===
@@ -111,7 +111,7 @@ You cannot select fields inside them, but you can filter on them (see below).
 
 |`id`, `taskName` |`StringFilterInput` |
 |`taskPosition` |`StringFilterInput` |`task`
-|`enter`, `exit` |`DateTimeFilterInput` |`startedAt`, `endedAt`
+|`startedAt`, `endedAt` |`DateTimeFilterInput` |
 |`inputArgs`, `outputArgs` |`JsonFilterInput` |`inputData`, `outputData`
 |`error` |`ErrorFilterInput` |
 |===
@@ -147,8 +147,8 @@ All fields set in one filter must match (AND).
 
 `orderBy` takes one or more fields, each `ASC` or `DESC`.
 
-* Workflows: `id`, `name`, `namespace`, `version`, `status`, `startTime`, `endTime`, `lastUpdate`.
-* Tasks: `id`, `taskName`, `taskPosition`, `enter`, `exit`.
+* Workflows: `id`, `name`, `namespace`, `version`, `status`, `startedAt`, `endedAt`, `lastUpdate`.
+* Tasks: `id`, `taskName`, `taskPosition`, `startedAt`, `endedAt`.
 
 == Example
 
@@ -161,7 +161,7 @@ All fields set in one filter must match (AND).
       name: { like: "order*" }
       input: { eq: [{ key: "orderId", value: "ORD-1" }] }
     }
-    orderBy: { startTime: DESC }
+    orderBy: { startedAt: DESC }
     limit: 10
   ) {
     id

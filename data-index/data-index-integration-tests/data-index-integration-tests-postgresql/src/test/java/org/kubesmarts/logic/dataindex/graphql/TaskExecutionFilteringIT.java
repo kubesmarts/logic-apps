@@ -44,7 +44,7 @@ import static org.hamcrest.Matchers.*;
  * <ul>
  *   <li>Filter by taskPosition (composite key field) - requires "id.task" mapping
  *   <li>Order by taskPosition (composite key field) - requires "id.task" mapping
- *   <li>Order by enter/exit (entity start/end fields) - requires field name mapping
+ *   <li>Order by startedAt/endedAt
  *   <li>Filter by input/output (JSON fields) - requires "input"/"output" not "inputArgs"/"outputArgs"
  * </ul>
  *
@@ -52,7 +52,6 @@ import static org.hamcrest.Matchers.*;
  * These tests will FAIL until FilterConverter and OrderByConverter are fixed to:
  * <ul>
  *   <li>Map taskPosition → id.task (composite key)
- *   <li>Map enter → start, exit → end (field names)
  *   <li>Map inputArgs → input, outputArgs → output (field names)
  * </ul>
  */
@@ -193,16 +192,13 @@ public class TaskExecutionFilteringIT {
     }
 
     /**
-     * Test ordering by enter (maps to entity "start" field).
-     *
-     * <p><b>Current Status:</b> Already fixed in OrderByConverter (enter → start mapping).
-     * This test verifies the fix works.
+     * Test ordering by startedAt.
      */
     @Test
-    public void testOrderByEnter() {
+    public void testOrderByStartedAt() {
         String query = """
             {
-              getTaskExecutions(orderBy: { enter: DESC }) {
+              getTaskExecutions(orderBy: { startedAt: DESC }) {
                 id
                 taskName
                 startedAt
@@ -226,16 +222,13 @@ public class TaskExecutionFilteringIT {
     }
 
     /**
-     * Test ordering by exit (maps to entity "end" field).
-     *
-     * <p><b>Current Status:</b> Already fixed in OrderByConverter (exit → end mapping).
-     * This test verifies the fix works.
+     * Test ordering by endedAt.
      */
     @Test
-    public void testOrderByExit() {
+    public void testOrderByEndedAt() {
         String query = """
             {
-              getTaskExecutions(orderBy: { exit: ASC }) {
+              getTaskExecutions(orderBy: { endedAt: ASC }) {
                 id
                 taskName
                 endedAt

@@ -29,7 +29,7 @@ import org.kubesmarts.logic.dataindex.graphql.filter.ErrorFilter;
  *   getTaskExecutions(
  *     filter: {
  *       taskName: { eq: "callPaymentService" }
- *       enter: { gte: "2026-01-01T00:00:00Z" }
+ *       startedAt: { gte: "2026-01-01T00:00:00Z" }
  *       inputArgs: {
  *         eq: { customerId: "customer-123" }
  *       }
@@ -40,8 +40,8 @@ import org.kubesmarts.logic.dataindex.graphql.filter.ErrorFilter;
  *     id
  *     taskName
  *     taskPosition
- *     enter
- *     exit
+ *     startedAt
+ *     endedAt
  *     inputArgs
  *     outputArgs
  *   }
@@ -59,11 +59,11 @@ public class TaskExecutionFilter {
     @Description("Filter by task position (JSONPointer)")
     private StringFilter taskPosition;
 
-    @Description("Filter by enter time")
-    private DateTimeFilter enter;
+    @Description("Filter by start time")
+    private DateTimeFilter startedAt;
 
-    @Description("Filter by exit time")
-    private DateTimeFilter exit;
+    @Description("Filter by end time")
+    private DateTimeFilter endedAt;
 
     @Description("Filter by error fields")
     private ErrorFilter error;
@@ -98,20 +98,20 @@ public class TaskExecutionFilter {
         this.taskPosition = taskPosition;
     }
 
-    public DateTimeFilter getEnter() {
-        return enter;
+    public DateTimeFilter getStartedAt() {
+        return startedAt;
     }
 
-    public void setEnter(DateTimeFilter enter) {
-        this.enter = enter;
+    public void setStartedAt(DateTimeFilter startedAt) {
+        this.startedAt = startedAt;
     }
 
-    public DateTimeFilter getExit() {
-        return exit;
+    public DateTimeFilter getEndedAt() {
+        return endedAt;
     }
 
-    public void setExit(DateTimeFilter exit) {
-        this.exit = exit;
+    public void setEndedAt(DateTimeFilter endedAt) {
+        this.endedAt = endedAt;
     }
 
     public ErrorFilter getError() {

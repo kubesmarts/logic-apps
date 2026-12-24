@@ -27,8 +27,8 @@ import org.eclipse.microprofile.graphql.Description;
  * <p>Example GraphQL usage:
  * <pre>
  * filter: {
- *   startTime: { gte: "2026-01-01T00:00:00Z" }
- *   endTime: { lt: "2026-12-31T23:59:59Z" }
+ *   startedAt: { gte: "2026-01-01T00:00:00Z" }
+ *   endedAt: { lt: "2026-12-31T23:59:59Z" }
  * }
  * </pre>
  */

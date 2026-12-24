@@ -61,7 +61,7 @@ For interactive exploration with autocompletion, open `/q/graphql-ui/`.
 {
   getWorkflowInstances(
     filter: { status: { eq: FAULTED } }
-    orderBy: { startTime: DESC }
+    orderBy: { startedAt: DESC }
     limit: 20
   ) {
     id
@@ -83,7 +83,7 @@ For interactive exploration with autocompletion, open `/q/graphql-ui/`.
       name: { eq: "order-processing" }
       status: { in: [RUNNING, WAITING, SUSPENDED] }
     }
-    orderBy: { startTime: ASC }
+    orderBy: { startedAt: ASC }
   ) {
     id
     startedAt
@@ -120,7 +120,7 @@ For tasks, use `inputArgs` / `outputArgs`.
 {
   getTaskExecutions(
     filter: { taskPosition: { like: "/do/0/*" } }
-    orderBy: { enter: DESC }
+    orderBy: { startedAt: DESC }
     limit: 50
   ) {
     id
@@ -153,7 +153,7 @@ Without `orderBy`, the order between pages is not guaranteed.
 [source,graphql]
 ----
 {
-  getWorkflowInstances(orderBy: { startTime: DESC }, limit: 20, offset: 40) {
+  getWorkflowInstances(orderBy: { startedAt: DESC }, limit: 20, offset: 40) {
     id
     status
   }
