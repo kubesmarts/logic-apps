@@ -38,6 +38,8 @@ import org.kubesmarts.logic.dataindex.storage.jpa.entity.WorkflowInstanceEntity;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.*;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.greaterThan;
 
 /**
@@ -498,15 +500,14 @@ public class WorkflowInstanceGraphQLApiTest {
     }
 
     /**
-     * Test task execution ordering by enter/exit (mapped to startedAt/endedAt entity fields).
-     * Validates OrderByConverter correctly maps GraphQL enter→startedAt and exit→endedAt.
+     * Test task execution ordering by startedAt/endedAt.
      */
     @Test
     public void testTaskExecutionOrdering() {
-        // Test ordering by enter (maps to startedAt field)
+        // Test ordering by startedAt
         String queryByEnter = """
             {
-              getTaskExecutions(limit: 10, orderBy: { enter: ASC }) {
+              getTaskExecutions(limit: 10, orderBy: { startedAt: ASC }) {
                 id
                 taskName
                 startedAt
@@ -524,10 +525,10 @@ public class WorkflowInstanceGraphQLApiTest {
             .body("data.getTaskExecutions", notNullValue())
             .body("data.getTaskExecutions.size()", greaterThan(0));
 
-        // Test ordering by exit (maps to endedAt field)
+        // Test ordering by endedAt
         String queryByExit = """
             {
-              getTaskExecutions(limit: 10, orderBy: { exit: DESC }) {
+              getTaskExecutions(limit: 10, orderBy: { endedAt: DESC }) {
                 id
                 taskName
                 endedAt
@@ -655,5 +656,63 @@ public class WorkflowInstanceGraphQLApiTest {
         .then()
             .statusCode(200)
             .body("errors[0].message", equalTo("limit must be between 1 and 1000"));
+    }
+
+    @Test
+    void testFilterWorkflowInstancesByStartedAt() {
+        ZonedDateTime cutoff = ZonedDateTime.now().minusMinutes(7);
+
+        assertWorkflowIds("startedAt: { lt: \"%s\" }".formatted(cutoff.toOffsetDateTime()), TEST_WORKFLOW_ID_1);
+        assertWorkflowIds("startedAt: { gt: \"%s\" }".formatted(cutoff.toOffsetDateTime()), TEST_WORKFLOW_ID_2);
+    }
+
+    @Test
+    void testFilterWorkflowInstancesByEndedAt() {
+        ZonedDateTime cutoff = ZonedDateTime.now().minusMinutes(1);
+
+        assertWorkflowIds("endedAt: { gte: \"%s\" }".formatted(cutoff.toOffsetDateTime()), TEST_WORKFLOW_ID_1, TEST_WORKFLOW_ID_2);
+        assertWorkflowIds("endedAt: { lte: \"%s\" }".formatted(cutoff.toOffsetDateTime()));
+    }
+
+    private void assertWorkflowIds(String filter, String... expectedIds) {
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("query", "{ getWorkflowInstances(filter: { " + filter + " }) { id } }"))
+        .when()
+            .post("/graphql")
+        .then()
+            .statusCode(200)
+            .body("errors", nullValue())
+            .body("data.getWorkflowInstances.id", containsInAnyOrder(expectedIds));
+    }
+
+    @Test
+    void testFilterTaskExecutionsByStartedAtAndEndedAt() {
+        String cutoff = ZonedDateTime.now().minusMinutes(7).toOffsetDateTime().toString();
+
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("query", """
+                { getTaskExecutions(filter: { startedAt: { lt: "%s" }, endedAt: { gt: "%s" } }) { taskName } }
+                """.formatted(cutoff, cutoff)))
+        .when()
+            .post("/graphql")
+        .then()
+            .statusCode(200)
+            .body("errors", nullValue())
+            .body("data.getTaskExecutions.taskName", contains("processData"));
+    }
+
+    @Test
+    void testOrderWorkflowInstancesByStartedAt() {
+        given()
+            .contentType(ContentType.JSON)
+            .body(Map.of("query", "{ getWorkflowInstances(orderBy: { startedAt: DESC }) { id } }"))
+        .when()
+            .post("/graphql")
+        .then()
+            .statusCode(200)
+            .body("errors", nullValue())
+            .body("data.getWorkflowInstances.id", contains(TEST_WORKFLOW_ID_2, TEST_WORKFLOW_ID_1));
     }
 }

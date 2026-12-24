@@ -25,7 +25,7 @@ import org.eclipse.microprofile.graphql.Description;
  * <p>Example GraphQL usage:
  * <pre>
  * orderBy: {
- *   startTime: DESC
+ *   startedAt: DESC
  *   name: ASC
  * }
  * </pre>
@@ -48,10 +48,10 @@ public class WorkflowInstanceOrderBy {
     private OrderBy status;
 
     @Description("Order by start time")
-    private OrderBy startTime;
+    private OrderBy startedAt;
 
     @Description("Order by end time")
-    private OrderBy endTime;
+    private OrderBy endedAt;
 
     @Description("Order by last update time")
     private OrderBy lastUpdate;
@@ -96,20 +96,20 @@ public class WorkflowInstanceOrderBy {
         this.status = status;
     }
 
-    public OrderBy getStartTime() {
-        return startTime;
+    public OrderBy getStartedAt() {
+        return startedAt;
     }
 
-    public void setStartTime(OrderBy startTime) {
-        this.startTime = startTime;
+    public void setStartedAt(OrderBy startedAt) {
+        this.startedAt = startedAt;
     }
 
-    public OrderBy getEndTime() {
-        return endTime;
+    public OrderBy getEndedAt() {
+        return endedAt;
     }
 
-    public void setEndTime(OrderBy endTime) {
-        this.endTime = endTime;
+    public void setEndedAt(OrderBy endedAt) {
+        this.endedAt = endedAt;
     }
 
     public OrderBy getLastUpdate() {

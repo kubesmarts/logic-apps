@@ -26,6 +26,7 @@ See [docs/RELEASE.md](docs/RELEASE.md).
   - `logic.apps.data-index.ilm.raw-events-retention` → `logic.apps.data-index.elasticsearch.raw-events-retention`
   - `logic.apps.data-index.metrics.transform.*` → `logic.apps.data-index.elasticsearch.metrics.*`
 - **BREAKING** `getWorkflowInstances` and `getTaskExecutions` default to 50 results and reject a `limit` outside 1–1000. Before, Elasticsearch returned at most 10 without `limit` ([#200](https://github.com/kubesmarts/logic-apps/issues/200)).
+- **BREAKING** GraphQL `filter` and `orderBy` use `startedAt`/`endedAt`, as in the response: `startTime`/`endTime` (workflows) and `enter`/`exit` (tasks) are removed ([#208](https://github.com/kubesmarts/logic-apps/issues/208)).
 - Elasticsearch time-window, raw-events-retention and sync-delay are parsed as Quarkus durations; a value without a unit now means seconds ([#183](https://github.com/kubesmarts/logic-apps/issues/183)).
 
 ### Deprecated
@@ -33,6 +34,8 @@ See [docs/RELEASE.md](docs/RELEASE.md).
 ### Removed
 
 ### Fixed
+
+- Workflow date filters failed on PostgreSQL and matched nothing on Elasticsearch; task date filters failed on Elasticsearch ([#208](https://github.com/kubesmarts/logic-apps/issues/208)).
 
 ### Security
 
