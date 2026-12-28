@@ -59,4 +59,9 @@ public class WorkflowInstanceJPAStorage extends AbstractStorage<String, Workflow
     protected WorkflowInstanceJPAStorage() {
         super();
     }
+
+    @Override
+    public String namespaceAttribute() {
+        return "namespace";
+    }
 }

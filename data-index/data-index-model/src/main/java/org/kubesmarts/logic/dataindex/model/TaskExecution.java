@@ -103,6 +103,12 @@ public class TaskExecution {
     private String instanceId;
 
     /**
+     * Namespace of the owning workflow, used for authorization only.
+     */
+    @Ignore
+    private String namespace;
+
+    /**
      * Event timestamp (when the event occurred).
      * <p>Distinct from task execution times (start/end)
      */
@@ -129,6 +135,14 @@ public class TaskExecution {
      */
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getNamespace() {
+        return namespace;
+    }
+
+    public void setNamespace(String namespace) {
+        this.namespace = namespace;
     }
 
     public String getTaskName() {

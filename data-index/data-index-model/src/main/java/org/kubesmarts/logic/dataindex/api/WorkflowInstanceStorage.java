@@ -33,4 +33,9 @@ public interface WorkflowInstanceStorage extends Storage<String, WorkflowInstanc
     // - Storage query operations via StorageQuery interface
 
     // Additional methods can be added here for v1.0.0-specific queries
+
+    /**
+     * Filter attribute that matches the owning workflow namespace exactly (case-sensitive).
+     */
+    String namespaceAttribute();
 }

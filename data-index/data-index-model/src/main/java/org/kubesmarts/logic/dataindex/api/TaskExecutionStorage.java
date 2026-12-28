@@ -41,4 +41,9 @@ public interface TaskExecutionStorage extends Storage<String, TaskExecution> {
      * @return List of task executions for this workflow instance, empty list if none found
      */
     List<TaskExecution> findByWorkflowInstanceId(String workflowInstanceId);
+
+    /**
+     * Filter attribute that matches the owning workflow namespace exactly (case-sensitive).
+     */
+    String namespaceAttribute();
 }

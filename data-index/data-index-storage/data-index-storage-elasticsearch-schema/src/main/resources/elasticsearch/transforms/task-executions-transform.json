@@ -78,6 +78,14 @@
           }
         }
       },
+      "namespace": {
+        "scripted_metric": {
+          "init_script": "state.value = null",
+          "map_script": "if (params._source.workflowNamespace != null) { state.value = params._source.workflowNamespace }",
+          "combine_script": "return state.value",
+          "reduce_script": "for (s in states) { if (s != null) { return s } } return null"
+        }
+      },
       "taskPosition": {
         "scripted_metric": {
           "init_script": "state.value = null",

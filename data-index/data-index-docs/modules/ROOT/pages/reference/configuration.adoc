@@ -170,6 +170,47 @@ The `logic-data-index-ingestion` image reads from Kafka and writes to PostgreSQL
 |Any Kafka client property, applied to all channels, for example `KAFKA_SECURITY_PROTOCOL=SASL_SSL`.
 |===
 
+== GraphQL security (`-postgresql`, `-elasticsearch`)
+
+See xref:how-to/secure-graphql-api.adoc[Secure the GraphQL API].
+
+[cols="3,1,3"]
+|===
+|Variable |Default |Description
+
+|`LOGIC_APPS_DATA_INDEX_SECURITY_TYPE`
+|`NONE`
+|`NONE`, `API_KEY` or `OIDC`.
+
+|`LOGIC_APPS_DATA_INDEX_SECURITY_NAMESPACE_VALIDATE`
+|`true`
+|Restrict `flow-invoker` callers to their namespace grants. `false` keeps only the role check.
+
+|`LOGIC_APPS_DATA_INDEX_SECURITY_NAMESPACE_CLAIM`
+|`namespace`
+|JWT claim with the namespace grants (`OIDC`).
+
+|`LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_<NAME>_SECRET`
+|
+|Secret of API key `<name>` (`API_KEY`).
+
+|`LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_<NAME>_ROLES`
+|
+|Comma-separated roles: `flow-admin`, `flow-invoker`.
+
+|`LOGIC_APPS_DATA_INDEX_SECURITY_API_KEYS_<NAME>_NAMESPACES`
+|all
+|Comma-separated namespaces. Omitted means all namespaces.
+
+|`QUARKUS_OIDC_TENANT_ENABLED`
+|`false`
+|Set to `true` with `OIDC`.
+
+|`QUARKUS_OIDC_AUTH_SERVER_URL`
+|
+|OIDC issuer URL (`OIDC`).
+|===
+
 == Common to all images
 
 [cols="3,1,3"]
