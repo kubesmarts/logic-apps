@@ -25,7 +25,7 @@ import org.eclipse.microprofile.graphql.Description;
  * <p>Example GraphQL usage:
  * <pre>
  * orderBy: {
- *   enter: DESC
+ *   startedAt: DESC
  *   taskName: ASC
  * }
  * </pre>
@@ -41,11 +41,11 @@ public class TaskExecutionOrderBy {
     @Description("Order by task position")
     private OrderBy taskPosition;
 
-    @Description("Order by enter time")
-    private OrderBy enter;
+    @Description("Order by start time")
+    private OrderBy startedAt;
 
-    @Description("Order by exit time")
-    private OrderBy exit;
+    @Description("Order by end time")
+    private OrderBy endedAt;
 
     public OrderBy getId() {
         return id;
@@ -71,19 +71,19 @@ public class TaskExecutionOrderBy {
         this.taskPosition = taskPosition;
     }
 
-    public OrderBy getEnter() {
-        return enter;
+    public OrderBy getStartedAt() {
+        return startedAt;
     }
 
-    public void setEnter(OrderBy enter) {
-        this.enter = enter;
+    public void setStartedAt(OrderBy startedAt) {
+        this.startedAt = startedAt;
     }
 
-    public OrderBy getExit() {
-        return exit;
+    public OrderBy getEndedAt() {
+        return endedAt;
     }
 
-    public void setExit(OrderBy exit) {
-        this.exit = exit;
+    public void setEndedAt(OrderBy endedAt) {
+        this.endedAt = endedAt;
     }
 }

@@ -10,13 +10,34 @@ See [docs/RELEASE.md](docs/RELEASE.md).
 
 ### Added
 
-- DB migrator reference page in the Data Index docs: image, env vars, streams and report format ([#172](https://github.com/kubesmarts/logic-apps/issues/172)).
+### Changed
+
+- **BREAKING** `getWorkflowInstances` and `getTaskExecutions` default to 50 results and reject a `limit` outside 1–1000. Before, Elasticsearch returned at most 10 without `limit` ([#200](https://github.com/kubesmarts/logic-apps/issues/200)).
+- **BREAKING** GraphQL `filter` and `orderBy` use `startedAt`/`endedAt`, as in the response: `startTime`/`endTime` (workflows) and `enter`/`exit` (tasks) are removed ([#208](https://github.com/kubesmarts/logic-apps/issues/208)).
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+- Workflow date filters failed on PostgreSQL and matched nothing on Elasticsearch; task date filters failed on Elasticsearch ([#208](https://github.com/kubesmarts/logic-apps/issues/208)).
+
+### Security
+
+## [2.0.0-Beta1] - 2026-12-11
+
+### Added
+
+- `workflowApplicationId` on workflow instances, with GraphQL filtering, in all modes ([#77](https://github.com/kubesmarts/logic-apps/issues/77), [#78](https://github.com/kubesmarts/logic-apps/issues/78), [#79](https://github.com/kubesmarts/logic-apps/issues/79)).
 - Vector (MODE 1 and MODE 2) can tail several workflow namespaces feeding one Data Index ([#86](https://github.com/kubesmarts/logic-apps/issues/86)).
+- DB migrator reference page in the Data Index docs: image, env vars, streams and report format ([#172](https://github.com/kubesmarts/logic-apps/issues/172)).
 
 ### Changed
 
-- Data Index docs diagrams redrawn in the Kubesmarts style and readable at page width ([#196](https://github.com/kubesmarts/logic-apps/issues/196)).
+- **BREAKING** The schema for `workflowApplicationId` changed in place, with no upgrade path from Alpha4: `V1__initial_schema.sql` was edited (PostgreSQL), and existing index templates and transforms are not updated (Elasticsearch). Recreate the database, or the templates, transforms and indices ([#77](https://github.com/kubesmarts/logic-apps/issues/77), [#78](https://github.com/kubesmarts/logic-apps/issues/78)).
 - **BREAKING** Vector env `WORKFLOW_NAMESPACE` → `WORKFLOW_NAMESPACES` (comma-separated), Helm value `vector.workflowNamespace` → `vector.workflowNamespaces` (list) ([#86](https://github.com/kubesmarts/logic-apps/issues/86)).
+- **BREAKING** Vector (MODE 1 and MODE 2) only collects logs from pods labeled `app.kubernetes.io/managed-by=logic-operator`. Add the label to workflow pods not managed by the operator ([#191](https://github.com/kubesmarts/logic-apps/issues/191)).
 - **BREAKING** Data Index config keys moved under `logic.apps.data-index.<area>.<setting>`, no fallback; see the configuration reference ([#183](https://github.com/kubesmarts/logic-apps/issues/183)):
   - `data-index.ingestion.jdbc-batch.*` → `logic.apps.data-index.ingestion.jdbc.*` (Helm env `DATA_INDEX_INGESTION_JDBC_BATCH_*` → `LOGIC_APPS_DATA_INDEX_INGESTION_JDBC_*`)
   - `logic.apps.data-index.ingestion.db-batch-size` → `logic.apps.data-index.ingestion.kafka.batch-size`
@@ -25,16 +46,11 @@ See [docs/RELEASE.md](docs/RELEASE.md).
   - `data-index.transform.sync-delay` → `logic.apps.data-index.elasticsearch.transform.sync-delay`
   - `logic.apps.data-index.ilm.raw-events-retention` → `logic.apps.data-index.elasticsearch.raw-events-retention`
   - `logic.apps.data-index.metrics.transform.*` → `logic.apps.data-index.elasticsearch.metrics.*`
-- **BREAKING** `getWorkflowInstances` and `getTaskExecutions` default to 50 results and reject a `limit` outside 1–1000. Before, Elasticsearch returned at most 10 without `limit` ([#200](https://github.com/kubesmarts/logic-apps/issues/200)).
 - Elasticsearch time-window, raw-events-retention and sync-delay are parsed as Quarkus durations; a value without a unit now means seconds ([#183](https://github.com/kubesmarts/logic-apps/issues/183)).
-
-### Deprecated
-
-### Removed
-
-### Fixed
-
-### Security
+- MODE 2 raw events no longer include Kubernetes metadata ([#191](https://github.com/kubesmarts/logic-apps/issues/191)).
+- Data Index docs restructured around storage and ingestion source ([#176](https://github.com/kubesmarts/logic-apps/issues/176)).
+- Data Index docs diagrams redrawn in the Kubesmarts style and readable at page width ([#196](https://github.com/kubesmarts/logic-apps/issues/196)).
+- Quarkus 3.40.2, Quarkus Flow 1.5.0 ([#179](https://github.com/kubesmarts/logic-apps/pull/179), [#199](https://github.com/kubesmarts/logic-apps/pull/199)).
 
 ## [2.0.0-Alpha4] - 2026-11-20
 
@@ -77,5 +93,6 @@ First pre-release of Data Index for Open Workflow 1.0.0.
 - Transform metrics gauges re-registered on every poll ([#30](https://github.com/kubesmarts/logic-apps/pull/30)).
 - Vector now waits for Elasticsearch to be ready ([#107](https://github.com/kubesmarts/logic-apps/pull/107)).
 
-[Unreleased]: https://github.com/kubesmarts/logic-apps/compare/v2.0.0-Alpha4...HEAD
+[Unreleased]: https://github.com/kubesmarts/logic-apps/compare/v2.0.0-Beta1...HEAD
+[2.0.0-Beta1]: https://github.com/kubesmarts/logic-apps/compare/v2.0.0-Alpha4...v2.0.0-Beta1
 [2.0.0-Alpha4]: https://github.com/kubesmarts/logic-apps/commits/v2.0.0-Alpha4

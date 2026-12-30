@@ -75,8 +75,8 @@ public class FilterConverter {
         }
 
         // DateTime filters
-        addDateTimeFilters(result, "startTime", filter.getStartTime());
-        addDateTimeFilters(result, "endTime", filter.getEndTime());
+        addDateTimeFilters(result, "startedAt", filter.getStartedAt());
+        addDateTimeFilters(result, "endedAt", filter.getEndedAt());
 
         // JSON filters
         addJsonFilters(result, "input", filter.getInput());
@@ -108,8 +108,8 @@ public class FilterConverter {
         addStringFilters(result, "id.task", filter.getTaskPosition());
 
         // DateTime filters
-        addDateTimeFilters(result, "startedAt", filter.getEnter());  // enter → startedAt (backward compat GraphQL field)
-        addDateTimeFilters(result, "endedAt", filter.getExit());     // exit → endedAt (backward compat GraphQL field)
+        addDateTimeFilters(result, "startedAt", filter.getStartedAt());
+        addDateTimeFilters(result, "endedAt", filter.getEndedAt());
 
         // JSON filters
         addJsonFilters(result, "input", filter.getInputArgs());   // inputArgs → input (backward compat GraphQL field)

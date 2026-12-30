@@ -29,7 +29,7 @@ import org.eclipse.microprofile.graphql.Description;
  *     filter: {
  *       status: { eq: COMPLETED }
  *       namespace: { eq: "production" }
- *       startTime: { gte: "2026-01-01T00:00:00Z" }
+ *       startedAt: { gte: "2026-01-01T00:00:00Z" }
  *       error: {
  *         type: { eq: "communication" }
  *         status: { gte: 500 }
@@ -68,10 +68,10 @@ public class WorkflowInstanceFilter {
     private WorkflowInstanceStatusFilter status;
 
     @Description("Filter by start time")
-    private DateTimeFilter startTime;
+    private DateTimeFilter startedAt;
 
     @Description("Filter by end time")
-    private DateTimeFilter endTime;
+    private DateTimeFilter endedAt;
 
     @Description("Filter by input data fields")
     private JsonFilter input;
@@ -130,20 +130,20 @@ public class WorkflowInstanceFilter {
         this.status = status;
     }
 
-    public DateTimeFilter getStartTime() {
-        return startTime;
+    public DateTimeFilter getStartedAt() {
+        return startedAt;
     }
 
-    public void setStartTime(DateTimeFilter startTime) {
-        this.startTime = startTime;
+    public void setStartedAt(DateTimeFilter startedAt) {
+        this.startedAt = startedAt;
     }
 
-    public DateTimeFilter getEndTime() {
-        return endTime;
+    public DateTimeFilter getEndedAt() {
+        return endedAt;
     }
 
-    public void setEndTime(DateTimeFilter endTime) {
-        this.endTime = endTime;
+    public void setEndedAt(DateTimeFilter endedAt) {
+        this.endedAt = endedAt;
     }
 
     public JsonFilter getInput() {

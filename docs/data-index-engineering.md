@@ -537,7 +537,7 @@ workflow_instances.endedAt   → WorkflowInstanceEntity.endedAt   → WorkflowIn
 - Field names match OW spec: `task` (JSON Pointer), `startedAt`, `endedAt`
 - Generic `endedAt` stores completedAt/faultedAt/cancelledAt (status field indicates which)
 - No more @JsonProperty mapping needed (names match across all layers)
-- **Backward compatibility:** GraphQL filters still accept `enter`/`exit`/`inputArgs`/`outputArgs` but these map to new field names
+- **Backward compatibility:** GraphQL filters still accept `inputArgs`/`outputArgs`/`taskPosition` but these map to new field names
 
 **Open Workflow Spec Reference:**
 - https://github.com/open-workflow-specification/specification/blob/main/dsl-reference.md#lifecycle-events

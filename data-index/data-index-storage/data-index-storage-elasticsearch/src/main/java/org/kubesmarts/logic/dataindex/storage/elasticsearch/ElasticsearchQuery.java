@@ -16,6 +16,7 @@
 package org.kubesmarts.logic.dataindex.storage.elasticsearch;
 
 import java.io.IOException;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -254,6 +255,8 @@ public class ElasticsearchQuery<T> implements Query<T> {
             return FieldValue.of(((Number) value).longValue());
         } else if (value instanceof Boolean) {
             return FieldValue.of((Boolean) value);
+        } else if (value instanceof ZonedDateTime dateTime) {
+            return FieldValue.of(toEpochMillis(dateTime));
         } else if (value instanceof Enum) {
             return FieldValue.of(value.toString());
         } else {
@@ -265,6 +268,11 @@ public class ElasticsearchQuery<T> implements Query<T> {
      * Convert value to JSON data for range queries.
      */
     private JsonData toJsonData(Object value) {
-        return JsonData.of(value);
+        return JsonData.of(value instanceof ZonedDateTime dateTime ? toEpochMillis(dateTime) : value);
+    }
+
+    // Transforms write startedAt/endedAt as epoch millis into long fields, which reject ISO-8601 values.
+    private static long toEpochMillis(ZonedDateTime value) {
+        return value.toInstant().toEpochMilli();
     }
 }

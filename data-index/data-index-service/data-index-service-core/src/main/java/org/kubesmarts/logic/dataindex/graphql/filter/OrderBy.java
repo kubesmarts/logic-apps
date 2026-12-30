@@ -23,7 +23,7 @@ import org.eclipse.microprofile.graphql.Description;
  * <p>Example GraphQL usage:
  * <pre>
  * orderBy: {
- *   startTime: DESC
+ *   startedAt: DESC
  *   name: ASC
  * }
  * </pre>

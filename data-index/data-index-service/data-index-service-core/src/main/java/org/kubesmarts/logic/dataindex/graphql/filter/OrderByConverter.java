@@ -28,8 +28,6 @@ import org.kie.kogito.persistence.api.query.SortDirection;
  *
  * <p><b>Field Mapping (Open Workflow Alignment):</b>
  * <ul>
- *   <li>Workflow: startTime → startedAt, endTime → endedAt
- *   <li>Task: enter → startedAt, exit → endedAt (backward compat GraphQL names)
  *   <li>Task: taskPosition → id.task (composite key field)
  * </ul>
  */
@@ -63,11 +61,11 @@ public class OrderByConverter {
         if (orderBy.getStatus() != null) {
             result.add(new DataIndexAttributeSort("status", toSortDirection(orderBy.getStatus())));
         }
-        if (orderBy.getStartTime() != null) {
-            result.add(new DataIndexAttributeSort("startedAt", toSortDirection(orderBy.getStartTime())));
+        if (orderBy.getStartedAt() != null) {
+            result.add(new DataIndexAttributeSort("startedAt", toSortDirection(orderBy.getStartedAt())));
         }
-        if (orderBy.getEndTime() != null) {
-            result.add(new DataIndexAttributeSort("endedAt", toSortDirection(orderBy.getEndTime())));
+        if (orderBy.getEndedAt() != null) {
+            result.add(new DataIndexAttributeSort("endedAt", toSortDirection(orderBy.getEndedAt())));
         }
         if (orderBy.getLastUpdate() != null) {
             result.add(new DataIndexAttributeSort("lastUpdate", toSortDirection(orderBy.getLastUpdate())));
@@ -99,13 +97,11 @@ public class OrderByConverter {
             // task is part of composite key (@EmbeddedId) - use nested path
             result.add(new DataIndexAttributeSort("id.task", toSortDirection(orderBy.getTaskPosition())));
         }
-        if (orderBy.getEnter() != null) {
-            // Map GraphQL enter (backward compat) → entity startedAt field
-            result.add(new DataIndexAttributeSort("startedAt", toSortDirection(orderBy.getEnter())));
+        if (orderBy.getStartedAt() != null) {
+            result.add(new DataIndexAttributeSort("startedAt", toSortDirection(orderBy.getStartedAt())));
         }
-        if (orderBy.getExit() != null) {
-            // Map GraphQL exit (backward compat) → entity endedAt field
-            result.add(new DataIndexAttributeSort("endedAt", toSortDirection(orderBy.getExit())));
+        if (orderBy.getEndedAt() != null) {
+            result.add(new DataIndexAttributeSort("endedAt", toSortDirection(orderBy.getEndedAt())));
         }
 
         return result;
